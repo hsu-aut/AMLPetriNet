@@ -54,6 +54,9 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
     /// <summary>True from a menu click on Analyse until the page answers, so that only these get a status line.</summary>
     private bool _analysisAsked;
 
+    /// <summary>True from a click on Write Analysis Result until the page answers.</summary>
+    private bool _resultAsked;
+
     /// <summary>
     /// Stops the plugin asked for itself (a document closed, a document without a
     /// net) whose answers must not write a status line of their own.
@@ -144,6 +147,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         ImportPnmlItem.Command = new RelayCommand<object>(_ => ExecuteImportPnml(), _ => _document != null);
         SimulateItem.Command = new RelayCommand<object>(_ => ExecuteSimulate(), _ => MenuItems().CanSimulate);
         AnalyseItem.Command = new RelayCommand<object>(_ => ExecuteAnalyse(), _ => MenuItems().CanAnalyse);
+        WriteAnalysisItem.Command = new RelayCommand<object>(_ => ExecuteWriteAnalysis(), _ => MenuItems().CanWriteAnalysis);
 
         // Created here, not in Loaded: the editor can call DocumentLoaded before
         // the view is loaded, and a null bridge would drop that net on the floor
@@ -225,6 +229,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         _bridge.OnDiagramChanged += OnDiagramChanged;
         _bridge.SimulationChanged += OnSimulationChanged;
         _bridge.Analysed += OnAnalysed;
+        _bridge.AnalysisSummaryReady += OnAnalysisSummary;
         _bridge.ElementSelected += OnElementSelected;
         _bridge.TransitionsFired += OnTransitionsFired;
         _bridge.Ready += OnModelerReady;
@@ -297,6 +302,96 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
             SetStatus(NetMenuState.AnalysisRunning);
         }
         else SetStatus("The modeler is not ready yet.");
+    }
+
+    /// <summary>
+    /// Writes what an analysis found into the document, as the attribute AnalysisResult of the net. Only on this command:
+    /// the analysis itself never writes. It asks the page to analyse, and writes when the answer comes, if the net it
+    /// describes is the net of the document.
+    /// </summary>
+    private void ExecuteWriteAnalysis()
+    {
+        if (_bridge == null || _document == null) return;
+
+        // The result describes the net in the document. A diagram with changes that are not written back is another net.
+        if (_pendingPnml != null)
+        {
+            SetStatus(NetMenuState.UnsavedDiagram);
+            return;
+        }
+
+        if (_bridge.AnalyseForResult())
+        {
+            _resultAsked = true;
+            SetStatus(NetMenuState.WritingAnalysis);
+        }
+        else SetStatus("The modeler is not ready yet.");
+    }
+
+    private void OnAnalysisSummary(string? pnml, System.Text.Json.JsonElement? summaryJson, string? problem)
+    {
+        if (!_resultAsked) return;
+        _resultAsked = false;
+
+        if (!string.IsNullOrWhiteSpace(problem))
+        {
+            SetStatus(NetMenuState.CannotWrite(problem));
+            return;
+        }
+
+        var summary = AnalysisSummary.Parse(summaryJson);
+        if (summary == null || pnml == null)
+        {
+            SetStatus(NetMenuState.WriteEnded);
+            return;
+        }
+
+        // Edited while the search ran: the result would describe a net that is no longer on the canvas.
+        if (_pendingPnml != null || _document == null)
+        {
+            SetStatus(NetMenuState.UnsavedDiagram);
+            return;
+        }
+
+        try
+        {
+            var net = Pnml.Read(pnml);
+            var broken = PtValidator.Validate(net).Count(f => f.Severity == PtSeverity.Error);
+            if (broken > 0)
+            {
+                SetStatus(NetMenuState.CannotWrite($"the net breaks ISO/IEC 15909-1 ({broken} error(s))"));
+                return;
+            }
+
+            var hierarchy = CurrentHierarchy();
+            if (hierarchy == null)
+            {
+                SetStatus(NetMenuState.CannotWrite("the net is not in the document yet"));
+                return;
+            }
+
+            var version = typeof(PetriNetPlugin).Assembly.GetName().Version?.ToString(3) ?? "0";
+            var stamp = summary.ToStamp(DateTime.UtcNow, "AMLPetriNet " + version);
+
+            // One step of the editor's undo. Without the service the change just runs.
+            EditorUndo.Transaction(_document, "Write analysis result", () =>
+                PtNetUpdater.WriteAnalysis(_document, hierarchy, net, stamp, _selectedNetIndex));
+
+            var saved = _settings.SaveAfterUpdate && EditorSaver.TrySaveActiveDocument();
+            PluginLog.Info($"Analysis result written to '{net.Name ?? net.Id}'.");
+            SetStatus(NetMenuState.AnalysisWritten(net.Name ?? net.Id, summary.Describe(), saved));
+            Revalidate(net, Array.Empty<string>(), open: false);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Refused before anything was written: a net that differs from the document's, elements the diagram cannot show.
+            SetStatus(NetMenuState.CannotWrite(ex.Message.Replace(" Nothing was written.", "")));
+        }
+        catch (Exception ex)
+        {
+            PluginLog.Error("Failed to write the analysis result", ex);
+            SetStatus("Writing the analysis result failed: " + ex.Message);
+        }
     }
 
     /// <summary>Ends a run the user did not end, without a status line for the answer.</summary>
@@ -956,9 +1051,17 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
             // The same findings, in the list on the canvas. The WPF table below
             // stays: it also carries what reading the document left off the
             // canvas and feeds the conformance report.
-            _bridge?.SendHostFindings(findings
+            var hostFindings = findings
                 .Select(f => new HostFinding(f.Rule, f.Severity.ToString(), f.ElementId, f.Message))
-                .ToList());
+                .ToList();
+
+            // A result written with Write Analysis Result describes the net as it was. Once the net differs, it
+            // says so rather than let a reader trust it.
+            var stored = CurrentHierarchy();
+            if (stored != null && PtNetUpdater.StampState(stored, net, _selectedNetIndex) == PtStampState.OutOfDate)
+                hostFindings.Add(new HostFinding("AR01", "information", null, NetMenuState.StaleResult));
+
+            _bridge?.SendHostFindings(hostFindings);
 
             if (FindingsGrid == null || FindingsPanel == null || FindingsButton == null) return;
 

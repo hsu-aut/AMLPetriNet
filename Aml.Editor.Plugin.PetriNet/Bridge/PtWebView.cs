@@ -66,6 +66,12 @@ public sealed class PtWebView : IDisposable
     /// </summary>
     public event Action<int, int, int, string?>? Analysed;
 
+    /// <summary>
+    /// An analysis asked for by <see cref="AnalyseForResult"/> finished: the net it was made from as PNML, what it found
+    /// as a summary, and why there is none (null when there is one).
+    /// </summary>
+    public event Action<string?, System.Text.Json.JsonElement?, string?>? AnalysisSummaryReady;
+
 
     /// <summary>
     /// What the user selected on the canvas, by its PNML id, or null where the
@@ -303,6 +309,14 @@ public sealed class PtWebView : IDisposable
         return true;
     }
 
+    /// <summary>Ask the page to analyse the net and send the result as data, to be written into the document. Not buffered.</summary>
+    public bool AnalyseForResult()
+    {
+        if (!IsReady || _disposed || _view.CoreWebView2 == null) return false;
+        Post(AnalyseMessage.CreateWithSummary());
+        return true;
+    }
+
     private void Post(object envelope) =>
         _view.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(envelope));
 
@@ -364,6 +378,9 @@ public sealed class PtWebView : IDisposable
 
             case JsMessageType.Analysed:
                 Analysed?.Invoke(message.Errors ?? 0, message.Warnings ?? 0, message.Information ?? 0, message.Problem);
+                // A message that asked for a summary carries the fields, null or not.
+                if (message.Summary != null || message.Pnml != null || message.Problem != null)
+                    AnalysisSummaryReady?.Invoke(message.Pnml, message.Summary, message.Problem);
                 break;
 
             case JsMessageType.Selected:

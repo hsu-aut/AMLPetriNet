@@ -71,3 +71,25 @@ public enum PtStampState
     /// <summary>A result is there, but the net is not the one it describes.</summary>
     OutOfDate,
 }
+
+/// <summary>
+/// Builds the stamp from what the analysis core decided. The core says true, false or null for a verdict;
+/// the stamp says "true", "false" or "unknown". One place for this, used by ptmap and by the plugin.
+/// </summary>
+public static class PtAnalysisStampFactory
+{
+    public static string Verdict(bool? value) => value switch { true => "true", false => "false", _ => "unknown" };
+
+    /// <summary>The limits as text: "20000 markings, 2000 ms", or "20000 markings, no time limit".</summary>
+    public static string LimitsText(int markings, int? milliseconds) =>
+        milliseconds is { } ms ? $"{markings} markings, {ms} ms" : $"{markings} markings, no time limit";
+
+    public static PtAnalysisStamp Create(
+        IReadOnlyList<string> classes, bool? bounded, int? bound, bool? live, bool? deadlockFree, bool? sound, bool isWorkflow,
+        IReadOnlyDictionary<string, string> proof, int markings, bool searchComplete, string limits, DateTime analysedAt, string analysedBy)
+    {
+        var proven = string.Join(", ", proof.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => $"{p.Key}: {p.Value}"));
+        return new PtAnalysisStamp(classes, Verdict(bounded), bounded == true ? bound : null, Verdict(live), Verdict(deadlockFree),
+            isWorkflow ? Verdict(sound) : null, proven.Length > 0 ? proven : null, markings, searchComplete, limits, analysedAt, analysedBy);
+    }
+}

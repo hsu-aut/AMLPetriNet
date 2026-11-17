@@ -13,6 +13,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.*" />
     <PackageReference Include="xunit" Version="2.*" />
+    <!-- Only to register the editor's undo service in a test; the plugin never packs it. -->
+    <PackageReference Include="Aml.Engine.Services" Version="4.3.1" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.*" />
     <!-- The plugin resolves System.Text.Json 10 through its own dependencies, so
          the test host has to load the same one; without this the SDK's older
@@ -21,5 +23,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Aml.Editor.Plugin.PetriNet\Aml.Editor.Plugin.PetriNet.csproj" />
+    <ProjectReference Include="..\dotnet\PtMapper.Conversion\PtMapper.Conversion.csproj" />
   </ItemGroup>
 </Project>

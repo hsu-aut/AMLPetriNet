@@ -171,8 +171,6 @@ public static class AnalyzeCommand
         (typeof(AnalyzeCommand).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
             .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? "0").Split('+')[0];
 
-    private static string Verdict(bool? value) => value switch { true => "true", false => "false", _ => "unknown" };
-
     /// <summary>
     /// Writes the analysis result of every analysed net into the document and saves it where --write says. Nothing is
     /// saved if one net cannot be stamped: the file is whole or untouched.
@@ -180,9 +178,7 @@ public static class AnalyzeCommand
     private static (int Count, string? Fault) WriteStamps(IReadOnlyList<NetSource> sources, IReadOnlyList<NetReport> reports,
         IReadOnlyList<CoreNetAnswer?> cores, string coreVersion, AnalyzeOptions options, TimeProvider time)
     {
-        var limits = options.TimeLimitMilliseconds is { } ms
-            ? $"{options.Markings} markings, {ms} ms"
-            : $"{options.Markings} markings, no time limit";
+        var limits = PtAnalysisStampFactory.LimitsText(options.Markings, options.TimeLimitMilliseconds);
         var by = $"ptmap {ToolVersion()}, petrinetjs {coreVersion}";
         var now = time.GetUtcNow().UtcDateTime;
 
@@ -196,10 +192,8 @@ public static class AnalyzeCommand
 
             var core = cores[i]!;
             var v = core.Verdicts;
-            var proven = v == null ? "" : string.Join(", ", v.Proof.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => $"{p.Key}: {p.Value}"));
-            var stamp = new PtAnalysisStamp(core.Classes, Verdict(v?.Bounded), v?.Bounded == true ? v.Bound : null,
-                Verdict(v?.Live), Verdict(v?.DeadlockFree), core.Workflow != null ? Verdict(v?.Sound) : null,
-                proven.Length > 0 ? proven : null, core.Markings, reports[i].Complete, limits, now, by);
+            var stamp = PtAnalysisStampFactory.Create(core.Classes, v?.Bounded, v?.Bound, v?.Live, v?.DeadlockFree, v?.Sound,
+                core.Workflow != null, v?.Proof ?? new Dictionary<string, string>(), core.Markings, reports[i].Complete, limits, now, by);
 
             try
             {

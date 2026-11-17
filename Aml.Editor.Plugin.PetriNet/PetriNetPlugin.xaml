@@ -88,6 +88,9 @@
                                 <MenuItem x:Name="AnalyseItem"
                                           Header="Analyse"
                                           ToolTip="Check boundedness, deadlocks and invariants of the net and open the list on the canvas."/>
+                                <MenuItem x:Name="WriteAnalysisItem"
+                                          Header="Write Analysis Result"
+                                          ToolTip="Analyse the net and write what was found (class, bounded, live, deadlock free, sound) into the document, as the attribute AnalysisResult of the net. Ctrl+Z in the editor removes it."/>
                                 <Separator/>
                                 <MenuItem Header="Export PNML..."
                                           ToolTip="Save the current net as a PNML file (ISO/IEC 15909-2)."

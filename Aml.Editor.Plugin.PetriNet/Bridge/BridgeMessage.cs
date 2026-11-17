@@ -40,6 +40,9 @@ public class JsToHostMessage
     [JsonPropertyName("errors")] public int? Errors { get; set; }
     [JsonPropertyName("warnings")] public int? Warnings { get; set; }
     [JsonPropertyName("information")] public int? Information { get; set; }
+
+    /// <summary>For "analysed" messages asked for with a summary: what the analysis says about the net, as data. Null where it ended without an answer.</summary>
+    [JsonPropertyName("summary")] public System.Text.Json.JsonElement? Summary { get; set; }
 }
 
 /// <summary>Type tags on the wire, kept as constants rather than loose strings.</summary>
@@ -115,4 +118,7 @@ public static class SimulateMessage
 public static class AnalyseMessage
 {
     public static object Create() => new { type = JsMessageType.Analyse };
+
+    /// <summary>Also asks for the summary and the PNML the analysis was made from, to store the result in the document.</summary>
+    public static object CreateWithSummary() => new { type = JsMessageType.Analyse, summary = true };
 }
