@@ -378,8 +378,8 @@ public sealed class PtWebView : IDisposable
 
             case JsMessageType.Analysed:
                 Analysed?.Invoke(message.Errors ?? 0, message.Warnings ?? 0, message.Information ?? 0, message.Problem);
-                // A message that asked for a summary carries the fields, null or not.
-                if (message.Summary != null || message.Pnml != null || message.Problem != null)
+                // Only the answer to a request for a summary: a plain analysis that was ended by it must not be taken for it.
+                if (message.ForResult == true)
                     AnalysisSummaryReady?.Invoke(message.Pnml, message.Summary, message.Problem);
                 break;
 

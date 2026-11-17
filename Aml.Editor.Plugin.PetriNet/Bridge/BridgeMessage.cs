@@ -43,6 +43,9 @@ public class JsToHostMessage
 
     /// <summary>For "analysed" messages asked for with a summary: what the analysis says about the net, as data. Null where it ended without an answer.</summary>
     [JsonPropertyName("summary")] public System.Text.Json.JsonElement? Summary { get; set; }
+
+    /// <summary>True for the answer to an analysis asked for with a summary, whether it brought one or not.</summary>
+    [JsonPropertyName("forResult")] public bool? ForResult { get; set; }
 }
 
 /// <summary>Type tags on the wire, kept as constants rather than loose strings.</summary>

@@ -38,6 +38,12 @@ public static class AnalyzeCommand
             return ExitCodes.Usage;
         }
 
+        if (options.Write != null && options.Output != null && ReportOutput.SamePath(options.Write, options.Output))
+        {
+            error.WriteLine("--write and --output name the same file.");
+            return ExitCodes.Usage;
+        }
+
         // The report must not replace the net it is about.
         if (options.Output != null && ReportOutput.SamePath(options.Output, options.File))
         {
@@ -129,10 +135,13 @@ public static class AnalyzeCommand
         var counts = new Counts(reports.Sum(r => r.Counts.Error), reports.Sum(r => r.Counts.Warning), reports.Sum(r => r.Counts.Information));
         var exit = ExitCode(options, counts, reports);
 
+        // The results go into the document in memory first. Nothing is saved until the report is out, so that a
+        // failure on the way leaves every file as it was.
         int? written = null;
+        CAEXDocument? stamped = null;
         if (options.Write != null)
         {
-            var (count, fault) = WriteStamps(sources, reports, cores, answer.Core, options, time ?? TimeProvider.System);
+            var (count, document, fault) = ApplyStamps(sources, reports, cores, answer.Core, options, time ?? TimeProvider.System);
             if (fault != null)
             {
                 error.WriteLine(fault);
@@ -140,6 +149,7 @@ public static class AnalyzeCommand
             }
 
             written = count;
+            stamped = document;
             if (count == 0) error.WriteLine("note: no net could be analysed, so no analysis result was written.");
         }
 
@@ -150,6 +160,13 @@ public static class AnalyzeCommand
         var text = Render(report, options).Replace("\r\n", "\n");
         if (options.Output == null)
         {
+            var saveFault = stamped == null ? null : SaveDocument(stamped, options.Write!);
+            if (saveFault != null)
+            {
+                error.WriteLine(saveFault);
+                return ExitCodes.Failure;
+            }
+
             output.Write(text);
             return exit;
         }
@@ -163,6 +180,13 @@ public static class AnalyzeCommand
             return ExitCodes.Input;
         }
 
+        var fault2 = stamped == null ? null : SaveDocument(stamped, options.Write!);
+        if (fault2 != null)
+        {
+            error.WriteLine(fault2);
+            return ExitCodes.Failure;
+        }
+
         output.WriteLine($"{options.Output}: {Plural(counts.Error, "error")}, {Plural(counts.Warning, "warning")}, {counts.Information} information.");
         return exit;
     }
@@ -172,10 +196,10 @@ public static class AnalyzeCommand
             .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? "0").Split('+')[0];
 
     /// <summary>
-    /// Writes the analysis result of every analysed net into the document and saves it where --write says. Nothing is
-    /// saved if one net cannot be stamped: the file is whole or untouched.
+    /// Writes the analysis result of every analysed net into its document, in memory. A net the core gave no verdicts for
+    /// (an old bundle) is a failure: a result of "unknown" everywhere would pass for an answer.
     /// </summary>
-    private static (int Count, string? Fault) WriteStamps(IReadOnlyList<NetSource> sources, IReadOnlyList<NetReport> reports,
+    private static (int Count, CAEXDocument? Document, string? Fault) ApplyStamps(IReadOnlyList<NetSource> sources, IReadOnlyList<NetReport> reports,
         IReadOnlyList<CoreNetAnswer?> cores, string coreVersion, AnalyzeOptions options, TimeProvider time)
     {
         var limits = PtAnalysisStampFactory.LimitsText(options.Markings, options.TimeLimitMilliseconds);
@@ -192,8 +216,11 @@ public static class AnalyzeCommand
 
             var core = cores[i]!;
             var v = core.Verdicts;
-            var stamp = PtAnalysisStampFactory.Create(core.Classes, v?.Bounded, v?.Bound, v?.Live, v?.DeadlockFree, v?.Sound,
-                core.Workflow != null, v?.Proof ?? new Dictionary<string, string>(), core.Markings, reports[i].Complete, limits, now, by);
+            if (v == null)
+                return (0, null, "The analysis bundle is too old to give verdicts, so no analysis result was written. Run 'npm run build' in web/, then build ptmap again.");
+
+            var stamp = PtAnalysisStampFactory.Create(core.Classes, v.Bounded, v.Bound, v.Live, v.DeadlockFree, v.Sound,
+                core.Workflow != null, v.Proof, core.Markings, reports[i].Complete, limits, now, by);
 
             try
             {
@@ -201,28 +228,30 @@ public static class AnalyzeCommand
             }
             catch (InvalidOperationException ex)
             {
-                return (0, $"Could not write the analysis result of '{source.Net.Name ?? source.Net.Id}': {ex.Message}");
+                return (0, null, $"Could not write the analysis result of '{source.Net.Name ?? source.Net.Id}': {ex.Message}");
             }
 
             count++;
         }
 
-        if (document != null)
-        {
-            var temporary = options.Write + ".ptmap-" + Guid.NewGuid().ToString("N")[..8] + ".tmp";
-            try
-            {
-                document.SaveToFile(temporary, true);
-                File.Move(temporary, options.Write!, overwrite: true);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                try { File.Delete(temporary); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-                return (0, $"{options.Write}: {ex.Message}");
-            }
-        }
+        return (count, count > 0 ? document : null, null);
+    }
 
-        return (count, null);
+    /// <summary>Saves the document where --write says, through a temporary file so that it is whole or untouched.</summary>
+    private static string? SaveDocument(CAEXDocument document, string path)
+    {
+        var temporary = path + ".ptmap-" + Guid.NewGuid().ToString("N")[..8] + ".tmp";
+        try
+        {
+            document.SaveToFile(temporary, true);
+            File.Move(temporary, path, overwrite: true);
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            try { File.Delete(temporary); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            return $"{path}: {ex.Message}";
+        }
     }
 
     private static string Plural(int count, string word) => count == 1 ? $"1 {word}" : $"{count} {word}s";

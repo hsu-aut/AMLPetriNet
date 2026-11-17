@@ -157,4 +157,30 @@ public class StampWriteTests
         var roundTrip = PtRoundTripCheck.Run(CAEXDocument.LoadFromFile(target));
         Assert.True(roundTrip.Passed, roundTrip.ToString());
     }
+
+    [Fact]
+    public void WriteAndOutputMayNotBeTheSameFileAndAFailedOutputLeavesTheDocumentAlone()
+    {
+        var file = Copy();
+        var directory = Path.GetDirectoryName(file)!;
+        var target = Path.Combine(directory, "stamped.aml");
+        Assert.Equal(ExitCodes.Usage, Run(new FakeRunner(Answer()), null, file, "--write", target, "--output", target).Exit);
+
+        // The report cannot be written (no such folder): exit 2, and the document was not written either.
+        var bad = Path.Combine(directory, "no-such-folder", "r.json");
+        Assert.Equal(ExitCodes.Input, Run(new FakeRunner(Answer()), null, file, "--write", target, "--format", "json", "--output", bad).Exit);
+        Assert.False(File.Exists(target));
+    }
+
+    [Fact]
+    public void ABundleWithoutVerdictsIsRefusedWhenAResultIsToBeWritten()
+    {
+        var file = Copy();
+        var target = Path.Combine(Path.GetDirectoryName(file)!, "stamped.aml");
+        var answer = """{"core":"0.8.0","results":[{"key":"0","problem":null,"complete":true,"stopped":null,"markings":3,"unbounded":[],"classes":[],"findings":[]}]}""";
+        var (exit, _, err) = Run(new FakeRunner(answer), null, file, "--write", target);
+        Assert.Equal(ExitCodes.Failure, exit);
+        Assert.Contains("too old", err);
+        Assert.False(File.Exists(target));
+    }
 }

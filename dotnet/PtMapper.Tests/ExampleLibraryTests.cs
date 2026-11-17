@@ -22,6 +22,15 @@ public class ExampleLibraryTests
             .Select(entry => new object[] { entry.GetProperty("id").GetString()! }).ToList();
     }
 
+    /// <summary>Skips where the package is not installed, but not where CI asked that nothing be skipped.</summary>
+    private static void RequireLibrary(string id)
+    {
+        var there = File.Exists(Path.Combine(Folder, $"{id}.pnml")) && File.Exists(Path.Combine(Folder, "expected.json"));
+        if (!there && Environment.GetEnvironmentVariable("PTMAP_REQUIRE_NODE") == "1")
+            Assert.Fail("The petrinetjs package with the examples is required here (PTMAP_REQUIRE_NODE=1); run npm install in web/.");
+        Skip.IfNot(there, "the petrinetjs package with the examples is not installed (npm install in web/)");
+    }
+
     /// <summary>A finding cut down to what the library compares, as one comparable text.</summary>
     private static string Canonical(JsonElement finding)
     {
@@ -43,7 +52,7 @@ public class ExampleLibraryTests
     public void AnExampleIsAnalysedAsTheLibraryExpects(string id)
     {
         var runner = AnalyzeTests.RealRunner();
-        Skip.IfNot(File.Exists(Path.Combine(Folder, $"{id}.pnml")), "the petrinetjs package with the examples is not installed (npm install in web/)");
+        RequireLibrary(id);
 
         var expected = JsonDocument.Parse(File.ReadAllText(Path.Combine(Folder, "expected.json"))).RootElement.GetProperty(id);
         var output = new StringWriter();
@@ -76,7 +85,7 @@ public class ExampleLibraryTests
     {
         var runner = AnalyzeTests.RealRunner();
         var pnml = Path.Combine(Folder, $"{id}.pnml");
-        Skip.IfNot(File.Exists(pnml), "the petrinetjs package with the examples is not installed (npm install in web/)");
+        RequireLibrary(id);
 
         // PNML into a new AML document, as ptmap to-aml writes it.
         var directory = Directory.CreateTempSubdirectory("ptmap-example-").FullName;

@@ -58,6 +58,7 @@ test('an analysis that ended without an answer says so and counts nothing', () =
 test('an analysis asked for with a summary carries it and the net it was made from, and not after a stopped search', () => {
   const summary = { verdicts: { bounded: true } };
   const answer = analysedOf([{ severity: 'warning' }], null, { summary, pnml: '<pnml/>' });
+  assert.equal(answer.forResult, true);
   assert.deepEqual(answer.summary, summary);
   assert.equal(answer.pnml, '<pnml/>');
 

@@ -57,6 +57,10 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
     /// <summary>True from a click on Write Analysis Result until the page answers.</summary>
     private bool _resultAsked;
 
+    /// <summary>The document and the net the click on Write Analysis Result was about; the answer has to find them as they were.</summary>
+    private CAEXDocument? _resultDocument;
+    private int _resultNetIndex;
+
     /// <summary>
     /// Stops the plugin asked for itself (a document closed, a document without a
     /// net) whose answers must not write a status line of their own.
@@ -147,7 +151,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         ImportPnmlItem.Command = new RelayCommand<object>(_ => ExecuteImportPnml(), _ => _document != null);
         SimulateItem.Command = new RelayCommand<object>(_ => ExecuteSimulate(), _ => MenuItems().CanSimulate);
         AnalyseItem.Command = new RelayCommand<object>(_ => ExecuteAnalyse(), _ => MenuItems().CanAnalyse);
-        WriteAnalysisItem.Command = new RelayCommand<object>(_ => ExecuteWriteAnalysis(), _ => MenuItems().CanWriteAnalysis);
+        WriteAnalysisItem.Command = new RelayCommand<object>(_ => ExecuteWriteAnalysis(), _ => MenuItems().CanWriteAnalysis && !_resultAsked);
 
         // Created here, not in Loaded: the editor can call DocumentLoaded before
         // the view is loaded, and a null bridge would drop that net on the floor
@@ -248,6 +252,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         // A page that boots anew knows of no run and of no question.
         _silentStops = 0;
         _analysisAsked = false;
+        _resultAsked = false;
         SetSimulating(false);
 
         if (_pendingPnml != null)
@@ -323,6 +328,9 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         if (_bridge.AnalyseForResult())
         {
             _resultAsked = true;
+            _resultDocument = _document;
+            _resultNetIndex = _selectedNetIndex;
+            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
             SetStatus(NetMenuState.WritingAnalysis);
         }
         else SetStatus("The modeler is not ready yet.");
@@ -332,6 +340,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
     {
         if (!_resultAsked) return;
         _resultAsked = false;
+        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
 
         if (!string.IsNullOrWhiteSpace(problem))
         {
@@ -343,6 +352,13 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         if (summary == null || pnml == null)
         {
             SetStatus(NetMenuState.WriteEnded);
+            return;
+        }
+
+        // Another document or another net of it since the click: the result is not about what was asked.
+        if (!ReferenceEquals(_resultDocument, _document) || _resultNetIndex != _selectedNetIndex)
+        {
+            SetStatus(NetMenuState.CannotWrite("the document or the net changed while the analysis ran. Write again"));
             return;
         }
 
@@ -400,6 +416,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         if (_simulating && _bridge?.SetSimulation(false) == true) _silentStops++;
         SetSimulating(false);
         _analysisAsked = false;
+        _resultAsked = false;
     }
 
     private void OnSimulationChanged(bool active, string? problem)
@@ -419,6 +436,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
     {
         if (!_analysisAsked) return;
         _analysisAsked = false;
+        _resultAsked = false;
         SetStatus(NetMenuState.AnalysisStatus(errors, warnings, information, problem));
     }
 

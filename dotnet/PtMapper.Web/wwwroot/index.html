@@ -171,7 +171,7 @@
     #empty .nets { max-width: 640px; display: grid; gap: 6px; margin-top: 6px; pointer-events: auto; }
     #empty .nets p { margin: 0; line-height: 1.9; }
     #empty .nets b { color: var(--ink); font-weight: 600; margin-right: 6px; }
-    #empty .nets button { margin: 0 3px 3px 0; padding: 2px 9px; font-size: 12.5px; }
+    #empty .nets button { margin: 0 3px 3px 0; padding: 4px 10px; min-height: 28px; font-size: 12.5px; }
     body.loaded #empty { display: none; }
 
     #findings {
@@ -285,7 +285,7 @@
         FPD process view and the plant the two are linked into.
       </span>
       <button id="example2">Load the MPS500 quality check</button>
-      <div class="nets" id="nets" aria-label="Classic nets"></div>
+      <div class="nets" id="nets" role="group" aria-label="Classic nets"></div>
     </div>
   </main>
 
@@ -684,10 +684,14 @@
       if (!net || working) return;
       busy(`Loading ${net.title}`);
       await openText(net.pnml, `${id}.pnml`, id);
+      // An error of the import is already in the status line; do not say "ok" over it.
+      if (!document.body.classList.contains('loaded')) return;
       // The whole net in view, but never larger than life.
       const canvas = modeler.get('canvas');
       canvas.zoom('fit-viewport', 'auto');
       if (canvas.zoom() > 1) canvas.zoom(1, 'auto');
+      // The start card has gone and so has the button that was pressed: focus goes to the drawing.
+      canvas.focus();
       idle(`${net.title}. ${net.description}`, 'ok');
     }
 
@@ -696,7 +700,9 @@
       const optgroup = document.createElement('optgroup');
       optgroup.label = group;
       const line = document.createElement('p');
-      line.innerHTML = '<b></b>';
+      line.setAttribute('role', 'group');
+      line.setAttribute('aria-label', group);
+      line.innerHTML = '<b aria-hidden="true"></b>';
       line.firstChild.textContent = group;
       for (const net of examples.filter((candidate) => candidate.group === group)) {
         const option = document.createElement('option');

@@ -89,7 +89,8 @@ public class AnalysisResultTests
         Assert.True(asked.GetProperty("summary").GetBoolean());
 
         var message = JsonSerializer.Deserialize<JsToHostMessage>(
-            """{"type":"analysed","errors":0,"warnings":1,"information":3,"problem":null,"pnml":"<pnml/>","summary":{"markings":3}}""")!;
+            """{"type":"analysed","errors":0,"warnings":1,"information":3,"problem":null,"forResult":true,"pnml":"<pnml/>","summary":{"markings":3}}""")!;
+        Assert.True(message.ForResult);
         Assert.Equal("<pnml/>", message.Pnml);
         Assert.Equal(3, message.Summary!.Value.GetProperty("markings").GetInt32());
 

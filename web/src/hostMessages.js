@@ -42,7 +42,7 @@ export function analysedOf(computed, problem, extra = null) {
     // For a host that stores the answer: what the analysis says about the net as data, and the PNML it was
     // made from, so that the host can check it is still the net of the document. Null where the analysis
     // ended without an answer.
-    ...(extra ? { summary: computed === null ? null : (extra.summary ?? null), pnml: computed === null ? null : (extra.pnml ?? null) } : {}),
+    ...(extra ? { forResult: true, summary: computed === null ? null : (extra.summary ?? null), pnml: computed === null ? null : (extra.pnml ?? null) } : {}),
   };
 }
 
