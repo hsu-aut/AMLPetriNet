@@ -274,7 +274,7 @@
 
   <main>
     <div id="canvas"></div>
-    <div id="drop">Drop an .aml or .pnml file</div>
+    <div id="drop">Drop an .aml or .pnml file, or a picture that carries a net</div>
     <!-- showFatal() from the shared bundle writes here if the modeler cannot boot. -->
     <div id="boot-error"></div>
     <div id="empty">
@@ -486,11 +486,12 @@
         busy('Reading the picture');
         try {
           const content = /\.svg$/i.test(file.name) ? await file.text() : new Uint8Array(await file.arrayBuffer());
-          source = null;
           if (!(await modeler.importPicture(file.name, content))) {
-            idle(`${file.name} holds no net. Only a picture that was saved here, or by PetriNet.js, does.`, 'error');
+            idle(`${file.name} holds no net. Only a picture that was saved here, or by PetriNet.js, does. The document stays as it was.`, 'error');
             return;
           }
+          // Only now: a picture that holds no net must not make the page forget the document it has open.
+          source = null;
           nameHint = file.name.replace(/\.(png|svg)$/i, '');
           el('hierarchy').hidden = true;
           document.body.classList.add('loaded');
@@ -802,22 +803,38 @@
 
     // A link with a net in it opens that net, when the page starts and when one is pasted into the address of a page that is open.
     async function openLink() {
+      const carries = /^#m=/.test(location.hash) || new URLSearchParams(location.search).has('open');
+      if (!carries) return false;
+
+      // A link replaces the net on the canvas, and an undo stack does not survive that: ask where there are edits.
+      if (document.body.classList.contains('loaded') && modeler.get('commandStack').canUndo()
+          && !window.confirm('Replace the net on the canvas, with its unsaved changes, by the net of the link?')) {
+        return true;
+      }
+
+      busy('Opening the link');
       try {
         if (await modeler.openFromLocation()) {
           source = null;
+          nameHint = null;
           el('hierarchy').hidden = true;
           document.body.classList.add('loaded');
+          clearFindings();
           idle('The net of the link is loaded. Saving as AML will create a new document.', 'ok');
-          return true;
+        } else {
+          idle('Ready.');
         }
       } catch (err) {
         idle('The link could not be opened: ' + String(err.message || err), 'error');
-        return true;
       }
-      return false;
+      return true;
     }
 
-    window.addEventListener('hashchange', () => { if (/^#m=/.test(location.hash) && !working) openLink(); });
+    window.addEventListener('hashchange', () => {
+      if (!/^#m=/.test(location.hash)) return;
+      if (working) { say('Another action is still running; paste the link again when it is done.', 'warn'); return; }
+      openLink();
+    });
     if (!(await openLink())) idle('Ready.');
   </script>
 </body>

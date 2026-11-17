@@ -303,7 +303,14 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
     /// <summary>Opens the state space or the properties panel on the canvas, as its own button there does.</summary>
     private void ShowPanel(string what)
     {
-        if (_bridge?.Show(what) != true) SetStatus("The modeler is not ready yet.");
+        if (_bridge?.Show(what) != true)
+        {
+            SetStatus("The modeler is not ready yet.");
+            return;
+        }
+
+        // The menu click left the focus in the host; the panel wants the keys.
+        Modeler.Focus();
     }
 
     private void ExecuteAnalyse()

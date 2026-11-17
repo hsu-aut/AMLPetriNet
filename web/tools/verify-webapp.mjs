@@ -223,7 +223,7 @@ check('a button of the start card loads its net', await page.evaluate(() => docu
 // ── a net as a link and in pictures ─────────────────────────────────────────────────────────────────────
 
 await page.selectOption('#examples', 'workflow-sound');
-await page.waitForFunction(() => /complaint/i.test(document.getElementById('status').textContent), null, { timeout: 30000 });
+await page.waitForFunction(() => /sound workflow net/i.test(document.getElementById('status').textContent) && !document.getElementById('png').disabled, null, { timeout: 30000 });
 check('Copy link and Download PNG are enabled with a net', !(await page.locator('#link').isDisabled()) && !(await page.locator('#png').isDisabled()));
 
 const original = await page.evaluate(() => window.ptn.savePNML());
@@ -249,14 +249,29 @@ check('a PNG from here opens as the net it carries', (await page.evaluate(() => 
 // The download button names the file.
 await page.locator('#png').click();
 await page.waitForFunction(() => window.__downloads.some((d) => d.name === 'complaint.png'), null, { timeout: 20000 });
-check('the PNG is downloaded under the name of the net', true);
 
-// A link in the address opens the net at start.
+// A link in the address opens the net at start: from a blank page, so that the page really starts.
+await page.goto('about:blank');
 await page.goto(base + '/' + picture.link.slice(picture.link.indexOf('#')), { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.ptnReady === true, null, { timeout: 20000 });
 await page.waitForFunction(() => /net of the link is loaded/.test(document.getElementById('status').textContent), null, { timeout: 20000 });
 check('a link opens its net when the page starts', (await page.evaluate(() => window.ptn.savePNML())) === original);
 check('the address no longer carries the net', !(await page.evaluate(() => location.hash)));
+
+// A picture that holds no net must not make the page forget the document it has open.
+await page.setInputFiles('#file', example);
+await page.waitForFunction(() => /place/.test(document.getElementById('status').textContent) && !document.getElementById('aml').disabled, null, { timeout: 20000 });
+await page.evaluate(async () => {
+  const file = new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], 'plain.png', { type: 'image/png' });
+  const transfer = new DataTransfer();
+  transfer.items.add(file);
+  document.getElementById('file').files = transfer.files;
+  document.getElementById('file').dispatchEvent(new Event('change', { bubbles: true }));
+});
+await page.waitForFunction(() => /holds no net/.test(document.getElementById('status').textContent), null, { timeout: 20000 });
+await page.locator('#aml').click();
+await page.waitForFunction(() => /Saved into/.test(document.getElementById('status').textContent), null, { timeout: 20000 });
+check('after a picture without a net the document is still the one that was opened', true);
 
 // ── a file the page should refuse ───────────────────────────────────────────
 
