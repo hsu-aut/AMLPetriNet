@@ -3,6 +3,7 @@ import { PnModeler } from 'petrinetjs';
 export { connectBridge, installDiagnostics, post, showFatal } from './bridge.js';
 export { exportSvg } from './svg.js';
 export { convertModdleXmlToPnmlXml, convertPnmlXmlToModdleXml } from 'petrinetjs';
+export { examples } from 'petrinetjs/examples.js';
 
 export { PnModeler };
 

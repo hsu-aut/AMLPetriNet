@@ -86,6 +86,7 @@ include it. `npm ci` in `web` installs PetriNet.js from its tag on GitHub. The p
 - **Marking and search.** A run's marking can become the initial marking of the net
   (one undo). A search that hit its limit can be repeated once with ten times the
   limits, and "Why" shows the firings into the marking where a transition is lost.
+- **Examples**: twelve classic nets (mutual exclusion, producer and consumer, dining philosophers, readers and writers, a sound and an unsound workflow net and more) open from the web application's menu and start card, each with what it shows and what Analyse must say.
 - **Tidy up** lays the net out by its flow in one undoable step; a selection can
   be lined up and spread evenly.
 - Both panels save what they show: the state space as DOT for a graph tool, the

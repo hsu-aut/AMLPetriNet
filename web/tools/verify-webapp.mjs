@@ -180,7 +180,7 @@ check('the exported PNML is a P/T net',
 
 // ── the example button, which is what a visitor presses first ───────────────
 
-await page.locator('#example').click();
+await page.selectOption('#examples', 'mps500');
 await page.waitForFunction(
   () => /place|error/.test(document.getElementById('status').textContent), null, { timeout: 30000 });
 
@@ -188,6 +188,37 @@ const demoStatus = (await page.locator('#status').textContent()).trim();
 check('the example button loads a net', /place/.test(demoStatus), demoStatus.slice(0, 90));
 check('the example is the MPS500 bridging document',
   /IH_PT_BehaviorView/.test(demoStatus) && /6 places, 5 transitions, 12 arcs/.test(demoStatus));
+
+// ── the classic nets, from the menu and from the start card ────────────────────────────────────────────
+
+const optionCount = await page.locator('#examples option').count();
+check('the menu offers the MPS500 document and the twelve classic nets', optionCount === 14, `${optionCount} options`);
+
+await page.selectOption('#examples', 'philosophers-deadlock');
+await page.waitForFunction(
+  () => /Dining philosophers/.test(document.getElementById('status').textContent), null, { timeout: 30000 });
+const counts = await page.evaluate(() => {
+  const all = window.ptn.get('elementRegistry').getAll();
+  return { places: all.filter((e) => e.type === 'ptn:Place').length, transitions: all.filter((e) => e.type === 'ptn:Transition').length };
+});
+check('a classic net opens on the canvas', counts.places === 12 && counts.transitions === 9, JSON.stringify(counts));
+check('the status line says what the net is about', /deadlock/i.test(await page.locator('#status').textContent()));
+
+await page.evaluate(async () => { await window.ptn.get('findings').analyse(); await window.ptn.get('netSearch').idle(); });
+const deadlocks = await page.evaluate(() => window.ptn.get('findings').all.filter((f) => f.rule === 'PT15' && f.severity === 'warning').length);
+check('Analyse finds the deadlock of the philosophers', deadlocks === 1, `${deadlocks} deadlock warning(s)`);
+
+await page.locator('#pnml').click();
+await page.waitForFunction(() => window.__downloads.some((d) => d.name === 'philosophers-deadlock.pnml' && d.body !== null), null, { timeout: 20000 });
+check('the download is named after the example', true);
+
+// The start card lists the same nets.
+await page.evaluate(() => document.body.classList.remove('loaded'));
+const cardButtons = await page.locator('#nets button').count();
+check('the start card lists the twelve nets', cardButtons === 12, `${cardButtons} buttons`);
+await page.locator('#nets button', { hasText: 'Handling a complaint' }).first().click();
+await page.waitForFunction(() => /complaint/i.test(document.getElementById('status').textContent), null, { timeout: 30000 });
+check('a button of the start card loads its net', await page.evaluate(() => document.body.classList.contains('loaded')));
 
 // ── a file the page should refuse ───────────────────────────────────────────
 

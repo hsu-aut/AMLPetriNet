@@ -168,6 +168,10 @@
     #empty strong { color: var(--ink); font-size: 16px; }
     #empty .hint { max-width: 460px; line-height: 1.5; }
     #empty button { pointer-events: auto; }
+    #empty .nets { max-width: 640px; display: grid; gap: 6px; margin-top: 6px; pointer-events: auto; }
+    #empty .nets p { margin: 0; line-height: 1.9; }
+    #empty .nets b { color: var(--ink); font-weight: 600; margin-right: 6px; }
+    #empty .nets button { margin: 0 3px 3px 0; padding: 2px 9px; font-size: 12.5px; }
     body.loaded #empty { display: none; }
 
     #findings {
@@ -250,7 +254,10 @@
       Open file
       <input id="file" type="file" accept=".aml,.pnml,.xml">
     </label>
-    <button id="example">Load example</button>
+    <select id="examples" aria-label="Load an example" title="Load an example net">
+      <option value="">Examples</option>
+      <option value="mps500" title="The Festo MPS500 quality check, an AutomationML document with an FPD view">MPS500 quality check (AML)</option>
+    </select>
 
     <select id="hierarchy" title="InstanceHierarchy holding the net"
             aria-label="InstanceHierarchy holding the net" hidden></select>
@@ -278,6 +285,7 @@
         FPD process view and the plant the two are linked into.
       </span>
       <button id="example2">Load the MPS500 quality check</button>
+      <div class="nets" id="nets" aria-label="Classic nets"></div>
     </div>
   </main>
 
@@ -295,7 +303,7 @@
   </script>
 
   <script type="module">
-    import { createPetriNetModeler, exportSvg, installDiagnostics, showFatal } from './ptnjs.esm.js';
+    import { createPetriNetModeler, examples, exportSvg, installDiagnostics, showFatal } from './ptnjs.esm.js';
 
     const el = (id) => document.getElementById(id);
     const status = el('status');
@@ -325,7 +333,7 @@
     function busy(text) {
       working = true;
       say(text, 'busy');
-      for (const id of ['validate', 'pnml', 'svg', 'aml', 'example', 'example2', 'file', 'hierarchy']) {
+      for (const id of ['validate', 'pnml', 'svg', 'aml', 'examples', 'example2', 'file', 'hierarchy']) {
         el(id).disabled = true;
       }
     }
@@ -335,7 +343,7 @@
       say(text, kind);
       const loaded = document.body.classList.contains('loaded');
       for (const id of ['validate', 'pnml', 'svg', 'aml']) el(id).disabled = !loaded;
-      for (const id of ['example', 'example2', 'file', 'hierarchy']) el(id).disabled = false;
+      for (const id of ['examples', 'example2', 'file', 'hierarchy']) el(id).disabled = false;
     }
 
     /**
@@ -376,7 +384,11 @@
 
     // ── loading ─────────────────────────────────────────────────────────────
 
-    async function openText(text, name) {
+    // The name the downloads of a net without a file carry: the example it came from.
+    let nameHint = null;
+
+    async function openText(text, name, hint = null) {
+      nameHint = hint;
       const isAml = text.includes('CAEXFile');
       busy(isAml ? 'Reading the AutomationML document' : 'Reading the PNML file');
 
@@ -500,7 +512,7 @@
             headers: { 'Content-Type': 'application/xml' },
             body: pnml,
           });
-          download(await response.text(), 'net.aml', 'application/xml');
+          download(await response.text(), `${nameHint ?? 'net'}.aml`, 'application/xml');
           const detail = info(response);
           idle(detail?.warningCount > 0
             ? `Saved as a new AutomationML document. | ${detail.warnings.join(' ')}`
@@ -515,7 +527,7 @@
       busy('Exporting PNML');
       try {
         const pnml = await modeler.savePNML();
-        const name = (source?.name ?? 'net').replace(/\.(aml|pnml|xml)$/i, '') + '.pnml';
+        const name = (source?.name ?? nameHint ?? 'net').replace(/\.(aml|pnml|xml)$/i, '') + '.pnml';
         download(pnml, name, 'application/xml');
         idle('PNML exported.', 'ok');
       } catch (err) {
@@ -527,7 +539,7 @@
       busy('Exporting the picture');
       try {
         const svg = await exportSvg(modeler);
-        const name = (source?.name ?? 'net').replace(/\.(aml|pnml|xml)$/i, '') + '.svg';
+        const name = (source?.name ?? nameHint ?? 'net').replace(/\.(aml|pnml|xml)$/i, '') + '.svg';
         download(svg, name, 'image/svg+xml');
         idle('SVG exported.', 'ok');
       } catch (err) {
@@ -656,17 +668,61 @@
     el('svg').addEventListener('click', saveSvg);
     el('validate').addEventListener('click', validate);
 
-    for (const id of ['example', 'example2']) {
-      el(id).addEventListener('click', async () => {
-        busy('Loading the example');
-        try {
-          const response = await call('./examples/MPS500_QualityCheck.aml');
-          await openText(await response.text(), 'MPS500_QualityCheck.aml');
-        } catch (err) {
-          idle(String(err.message || err), 'error');
-        }
-      });
+    async function loadMps500() {
+      busy('Loading the example');
+      try {
+        const response = await call('./examples/MPS500_QualityCheck.aml');
+        await openText(await response.text(), 'MPS500_QualityCheck.aml');
+      } catch (err) {
+        idle(String(err.message || err), 'error');
+      }
     }
+
+    // The classic nets of PetriNet.js, by group: in the menu, and on the start card.
+    async function loadNet(id) {
+      const net = examples.find((candidate) => candidate.id === id);
+      if (!net || working) return;
+      busy(`Loading ${net.title}`);
+      await openText(net.pnml, `${id}.pnml`, id);
+      // The whole net in view, but never larger than life.
+      const canvas = modeler.get('canvas');
+      canvas.zoom('fit-viewport', 'auto');
+      if (canvas.zoom() > 1) canvas.zoom(1, 'auto');
+      idle(`${net.title}. ${net.description}`, 'ok');
+    }
+
+    const groups = [...new Set(examples.map((net) => net.group))];
+    for (const group of groups) {
+      const optgroup = document.createElement('optgroup');
+      optgroup.label = group;
+      const line = document.createElement('p');
+      line.innerHTML = '<b></b>';
+      line.firstChild.textContent = group;
+      for (const net of examples.filter((candidate) => candidate.group === group)) {
+        const option = document.createElement('option');
+        option.value = net.id;
+        option.textContent = net.title;
+        option.title = net.description;
+        optgroup.appendChild(option);
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = net.title;
+        button.title = net.description;
+        button.addEventListener('click', () => loadNet(net.id));
+        line.appendChild(button);
+      }
+      el('examples').appendChild(optgroup);
+      el('nets').appendChild(line);
+    }
+
+    el('examples').addEventListener('change', async (event) => {
+      const value = event.target.value;
+      event.target.value = '';
+      if (value === 'mps500') await loadMps500();
+      else if (value) await loadNet(value);
+    });
+    el('example2').addEventListener('click', loadMps500);
 
     // Drag and drop over the whole window, with a counter so that moving across
     // child elements does not flicker the overlay.
