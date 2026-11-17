@@ -538,6 +538,13 @@ await page.evaluate(() => window.__hostSend({ type: 'show', what: 'nonsense' }))
 await page.waitForTimeout(200);
 check((await messagesOfType('error')).length === 0, 'show with a name the page does not know raises no error');
 
+// The net as LaTeX, on request.
+await clearMessages();
+await page.evaluate(() => window.__hostSend({ type: 'requestTex' }));
+await waitFor('tex');
+const tex = (await messagesOfType('tex'))[0];
+check(typeof tex.tex === 'string' && tex.tex.includes('tikzpicture') && tex.tex.includes('\\node['), 'requestTex answers with a TikZ picture');
+
 await browser.close();
 server.close();
 

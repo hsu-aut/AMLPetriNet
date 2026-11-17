@@ -18,6 +18,9 @@ public class JsToHostMessage
     /// <summary>PNML document for "changed" and "imported" messages.</summary>
     [JsonPropertyName("pnml")] public string? Pnml { get; set; }
 
+    /// <summary>The net as LaTeX, for "tex" messages.</summary>
+    [JsonPropertyName("tex")] public string? Tex { get; set; }
+
     /// <summary>The diagram as a picture, for "svg" messages.</summary>
     [JsonPropertyName("svg")] public string? Svg { get; set; }
 
@@ -71,6 +74,7 @@ public static class JsMessageType
     public const string Error = "error";
     public const string Log = "log";
     public const string Svg = "svg";
+    public const string Tex = "tex";
     public const string Simulation = "simulation";
     public const string Selected = "selected";
     public const string Fired = "fired";
@@ -81,6 +85,7 @@ public static class JsMessageType
     public const string ImportPnml = "importPNML";
     public const string RequestExport = "requestExport";
     public const string RequestSvg = "requestSvg";
+    public const string RequestTex = "requestTex";
     public const string SetTheme = "setTheme";
     public const string SelectElement = "selectElement";
     public const string HostFindings = "hostFindings";

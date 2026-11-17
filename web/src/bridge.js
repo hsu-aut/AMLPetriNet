@@ -11,6 +11,7 @@
  *   { type: 'selectElement', id }  select and scroll to a model element
  *   { type: 'requestExport' }      ask for the current PNML on demand
  *   { type: 'requestSvg' }         ask for the diagram as an SVG picture
+ *   { type: 'requestTex' }         ask for the net as LaTeX (TikZ)
  *   { type: 'hostFindings', findings }
  *                                  what the host's own check of the net found,
  *                                  [{ rule, severity, element, message }] with
@@ -32,6 +33,7 @@
  *   { type: 'imported', pnml }     import finished; pnml is the echo baseline
  *   { type: 'changed', pnml }      user edit
  *   { type: 'svg', svg }           answer to requestSvg
+ *   { type: 'tex', tex }           answer to requestTex
  *   { type: 'simulation', active, problem }
  *                                  a run started or ended; the model is not
  *                                  touched by a run, so nothing is to be done
@@ -278,6 +280,8 @@ export function connectBridge(modeler) {
         // model does not hold the marking the canvas is showing.
         const pnml = await exportPnml();
         if (pnml !== null) post({ type: 'changed', pnml });
+      } else if (msg.type === 'requestTex') {
+        post({ type: 'tex', tex: modeler.saveTikZ() });
       } else if (msg.type === 'requestSvg') {
         post({ type: 'svg', svg: await exportSvg(modeler) });
       } else if (msg.type === 'hostFindings') {

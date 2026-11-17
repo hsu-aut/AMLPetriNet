@@ -25,6 +25,7 @@ public sealed class PtWebView : IDisposable
     private bool _ready;
     private string? _pendingPnml;
     private TaskCompletionSource<string?>? _svgRequest;
+    private TaskCompletionSource<string?>? _texRequest;
     private string? _pendingTheme;
 
     // The findings last handed over. Kept, not only buffered: a page that is
@@ -253,6 +254,25 @@ public sealed class PtWebView : IDisposable
         }
     }
 
+    /// <summary>The net as LaTeX (TikZ), as the modeler lays it out right now. Null when the page does not answer in time.</summary>
+    public async Task<string?> RequestTexAsync(TimeSpan timeout)
+    {
+        if (_disposed || !_ready || _view.CoreWebView2 == null) return null;
+
+        var answer = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _texRequest = answer;
+        try
+        {
+            Post(new { type = JsMessageType.RequestTex });
+            var finished = await Task.WhenAny(answer.Task, Task.Delay(timeout)).ConfigureAwait(true);
+            return finished == answer.Task ? await answer.Task.ConfigureAwait(true) : null;
+        }
+        finally
+        {
+            _texRequest = null;
+        }
+    }
+
     public void SendTheme(string theme)
     {
         if (string.IsNullOrEmpty(theme) || _disposed) return;
@@ -362,6 +382,10 @@ public sealed class PtWebView : IDisposable
 
             case JsMessageType.Imported:
                 OnImported?.Invoke(message.Pnml);
+                break;
+
+            case JsMessageType.Tex:
+                _texRequest?.TrySetResult(message.Tex);
                 break;
 
             case JsMessageType.Svg:

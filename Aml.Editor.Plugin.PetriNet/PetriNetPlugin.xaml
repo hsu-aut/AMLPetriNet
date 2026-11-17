@@ -108,6 +108,9 @@
                                 <MenuItem Header="Export SVG..."
                                           ToolTip="Save the diagram as an SVG picture, as it is drawn on the canvas."
                                           Click="ExportSvgButton_Click"/>
+                                <MenuItem Header="Export LaTeX..."
+                                          ToolTip="Save the net as a TikZ picture for a paper, laid out as on the canvas."
+                                          Click="ExportTexButton_Click"/>
                                 <MenuItem Header="Save Conformance Report..."
                                           ToolTip="Write the ISO/IEC 15909-1 check of the current net to a Markdown file, including which rules were applied."
                                           Click="SaveReportButton_Click"/>

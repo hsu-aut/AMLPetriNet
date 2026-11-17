@@ -267,6 +267,7 @@
     <button id="validate" disabled>Validate</button>
     <button id="pnml" disabled>Download PNML</button>
     <button id="link" disabled title="Copy a link that opens this net, without a server: the net is in the address">Copy link</button>
+    <button id="tex" disabled title="The net as LaTeX (TikZ), laid out as here, for a paper">Download TeX</button>
     <button id="png" disabled title="A picture of the net with the net inside: opening the picture gives it back">Download PNG</button>
     <button id="svg" disabled title="The diagram as a picture, with the net inside">Download SVG</button>
     <button id="aml" class="primary" disabled>Download AML</button>
@@ -340,7 +341,7 @@
       pressed = active && (active.tagName === 'BUTTON' || active.tagName === 'SELECT') ? active : null;
       working = true;
       say(text, 'busy');
-      for (const id of ['validate', 'pnml', 'svg', 'png', 'link', 'aml', 'examples', 'example2', 'file', 'hierarchy']) {
+      for (const id of ['validate', 'pnml', 'svg', 'png', 'tex', 'link', 'aml', 'examples', 'example2', 'file', 'hierarchy']) {
         el(id).disabled = true;
       }
     }
@@ -349,7 +350,7 @@
       working = false;
       say(text, kind);
       const loaded = document.body.classList.contains('loaded');
-      for (const id of ['validate', 'pnml', 'svg', 'png', 'link', 'aml']) el(id).disabled = !loaded;
+      for (const id of ['validate', 'pnml', 'svg', 'png', 'tex', 'link', 'aml']) el(id).disabled = !loaded;
       for (const id of ['examples', 'example2', 'file', 'hierarchy']) el(id).disabled = false;
       if (pressed && !pressed.disabled && document.activeElement === document.body) pressed.focus();
       pressed = null;
@@ -697,6 +698,14 @@
     el('aml').addEventListener('click', saveAml);
     el('pnml').addEventListener('click', savePnml);
     el('svg').addEventListener('click', saveSvg);
+    el('tex').addEventListener('click', () => {
+      try {
+        download(modeler.saveTikZ(), (source?.name ?? nameHint ?? 'net').replace(/\.(aml|pnml|xml|png|svg)$/i, '') + '.tex', 'application/x-tex');
+        say('LaTeX exported: a standalone document with TikZ; \\usetikzlibrary{petri} is in it.', 'ok');
+      } catch (err) {
+        say(String(err.message || err), 'error');
+      }
+    });
     el('png').addEventListener('click', async () => {
       busy('Exporting the picture');
       try {

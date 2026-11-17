@@ -92,6 +92,7 @@ include it. `npm ci` in `web` installs PetriNet.js from its tag on GitHub. The p
 - **Marking and search.** A run's marking can become the initial marking of the net
   (one undo). A search that hit its limit can be repeated once with ten times the
   limits, and "Why" shows the firings into the marking where a transition is lost.
+- **LaTeX**: the Net menu (Export LaTeX) and the web application (Download TeX) write the net as a TikZ picture with the `petri` library, laid out as on the canvas, for a paper.
 - **Link and pictures** (web application): Copy link gives a link that opens the net without a server, and Download PNG or SVG writes a picture that carries the net inside; dropping such a picture on the page, or pasting the link, gives the net back.
 - **Examples**: twelve classic nets (mutual exclusion, producer and consumer, dining philosophers, readers and writers, a sound and an unsound workflow net and more) open from the web application's menu and start card, each with what it shows and what Analyse must say.
 - **Tidy up** lays the net out by its flow in one undoable step; a selection can

@@ -1429,6 +1429,42 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         }
     }
 
+    private async void ExportTexButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_bridge == null || !_bridge.IsReady)
+        {
+            SetStatus("The canvas is not ready yet.");
+            return;
+        }
+
+        var tex = await _bridge.RequestTexAsync(TimeSpan.FromSeconds(10));
+        if (string.IsNullOrEmpty(tex))
+        {
+            SetStatus("The modeler did not answer the request for LaTeX.");
+            return;
+        }
+
+        var dialog = new SaveFileDialog
+        {
+            Filter = "LaTeX files (*.tex)|*.tex|All files (*.*)|*.*",
+            FileName = (CurrentNet()?.Name ?? _hierarchyName ?? "petri-net") + ".tex",
+            Title = "Export the net as LaTeX",
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        try
+        {
+            File.WriteAllText(dialog.FileName, tex, new System.Text.UTF8Encoding(false));
+            PluginLog.Info("LaTeX written to " + dialog.FileName);
+            SetStatus("Exported " + Path.GetFileName(dialog.FileName));
+        }
+        catch (Exception ex)
+        {
+            PluginLog.Error("LaTeX export failed", ex);
+            SetStatus("LaTeX export failed: " + ex.Message);
+        }
+    }
+
     private void ExportButton_Click(object sender, RoutedEventArgs e)
     {
         // CurrentNet prefers what is on screen and falls back to the selected
