@@ -252,7 +252,7 @@
 
     <label class="filebutton">
       Open file
-      <input id="file" type="file" accept=".aml,.pnml,.xml">
+      <input id="file" type="file" accept=".aml,.pnml,.xml,.png,.svg">
     </label>
     <select id="examples" aria-label="Load an example" title="Load an example net">
       <option value="">Examples</option>
@@ -266,7 +266,9 @@
 
     <button id="validate" disabled>Validate</button>
     <button id="pnml" disabled>Download PNML</button>
-    <button id="svg" disabled title="The diagram as a picture, as it is drawn here">Download SVG</button>
+    <button id="link" disabled title="Copy a link that opens this net, without a server: the net is in the address">Copy link</button>
+    <button id="png" disabled title="A picture of the net with the net inside: opening the picture gives it back">Download PNG</button>
+    <button id="svg" disabled title="The diagram as a picture, with the net inside">Download SVG</button>
     <button id="aml" class="primary" disabled>Download AML</button>
   </header>
 
@@ -333,7 +335,7 @@
     function busy(text) {
       working = true;
       say(text, 'busy');
-      for (const id of ['validate', 'pnml', 'svg', 'aml', 'examples', 'example2', 'file', 'hierarchy']) {
+      for (const id of ['validate', 'pnml', 'svg', 'png', 'link', 'aml', 'examples', 'example2', 'file', 'hierarchy']) {
         el(id).disabled = true;
       }
     }
@@ -342,7 +344,7 @@
       working = false;
       say(text, kind);
       const loaded = document.body.classList.contains('loaded');
-      for (const id of ['validate', 'pnml', 'svg', 'aml']) el(id).disabled = !loaded;
+      for (const id of ['validate', 'pnml', 'svg', 'png', 'link', 'aml']) el(id).disabled = !loaded;
       for (const id of ['examples', 'example2', 'file', 'hierarchy']) el(id).disabled = false;
     }
 
@@ -479,6 +481,27 @@
     }
 
     async function readFile(file) {
+      // A picture of a net carries the net.
+      if (/\.(png|svg)$/i.test(file.name)) {
+        busy('Reading the picture');
+        try {
+          const content = /\.svg$/i.test(file.name) ? await file.text() : new Uint8Array(await file.arrayBuffer());
+          source = null;
+          if (!(await modeler.importPicture(file.name, content))) {
+            idle(`${file.name} holds no net. Only a picture that was saved here, or by PetriNet.js, does.`, 'error');
+            return;
+          }
+          nameHint = file.name.replace(/\.(png|svg)$/i, '');
+          el('hierarchy').hidden = true;
+          document.body.classList.add('loaded');
+          idle(`${file.name}: the net in the picture is loaded. Saving as AML will create a new document.`, 'ok');
+          clearFindings();
+        } catch (err) {
+          idle(String(err.message || err), 'error');
+        }
+        return;
+      }
+
       const text = await file.text();
       await openText(text, file.name);
     }
@@ -666,6 +689,29 @@
     el('aml').addEventListener('click', saveAml);
     el('pnml').addEventListener('click', savePnml);
     el('svg').addEventListener('click', saveSvg);
+    el('png').addEventListener('click', async () => {
+      busy('Exporting the picture');
+      try {
+        const { png } = await modeler.savePNG();
+        download(new Blob([png], { type: 'image/png' }), (source?.name ?? nameHint ?? 'net').replace(/\.(aml|pnml|xml|png|svg)$/i, '') + '.png', 'image/png');
+        idle('PNG exported. It carries the net: open it here to get the net back.', 'ok');
+      } catch (err) {
+        idle(String(err.message || err), 'error');
+      }
+    });
+    el('link').addEventListener('click', async () => {
+      try {
+        const link = await modeler.shareLink();
+        try {
+          await navigator.clipboard.writeText(link);
+          say(`Link copied (${link.length} characters). It opens this net, and the net is not sent to a server.`, 'ok');
+        } catch {
+          window.prompt('Copy this link', link);
+        }
+      } catch (err) {
+        say(String(err.message || err), 'error');
+      }
+    });
     el('validate').addEventListener('click', validate);
 
     async function loadMps500() {
@@ -754,7 +800,25 @@
       if (file && !working) await readFile(file);
     });
 
-    idle('Ready.');
+    // A link with a net in it opens that net, when the page starts and when one is pasted into the address of a page that is open.
+    async function openLink() {
+      try {
+        if (await modeler.openFromLocation()) {
+          source = null;
+          el('hierarchy').hidden = true;
+          document.body.classList.add('loaded');
+          idle('The net of the link is loaded. Saving as AML will create a new document.', 'ok');
+          return true;
+        }
+      } catch (err) {
+        idle('The link could not be opened: ' + String(err.message || err), 'error');
+        return true;
+      }
+      return false;
+    }
+
+    window.addEventListener('hashchange', () => { if (/^#m=/.test(location.hash) && !working) openLink(); });
+    if (!(await openLink())) idle('Ready.');
   </script>
 </body>
 </html>

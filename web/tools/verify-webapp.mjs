@@ -220,6 +220,44 @@ await page.locator('#nets button', { hasText: 'Handling a complaint' }).first().
 await page.waitForFunction(() => /complaint/i.test(document.getElementById('status').textContent), null, { timeout: 30000 });
 check('a button of the start card loads its net', await page.evaluate(() => document.body.classList.contains('loaded')));
 
+// ── a net as a link and in pictures ─────────────────────────────────────────────────────────────────────
+
+await page.selectOption('#examples', 'workflow-sound');
+await page.waitForFunction(() => /complaint/i.test(document.getElementById('status').textContent), null, { timeout: 30000 });
+check('Copy link and Download PNG are enabled with a net', !(await page.locator('#link').isDisabled()) && !(await page.locator('#png').isDisabled()));
+
+const original = await page.evaluate(() => window.ptn.savePNML());
+const picture = await page.evaluate(async () => {
+  const link = await window.ptn.shareLink();
+  const png = (await window.ptn.savePNG()).png;
+  return { link, png: [...png] };
+});
+check('the link carries the net in its address, not to a server', picture.link.includes('#m=1'), picture.link.slice(0, 60));
+
+// The PNG, dropped on the page, gives the net back.
+await page.evaluate(() => window.ptn.createNew());
+await page.evaluate(async (bytes) => {
+  const file = new File([new Uint8Array(bytes)], 'complaint.png', { type: 'image/png' });
+  const transfer = new DataTransfer();
+  transfer.items.add(file);
+  document.getElementById('file').files = transfer.files;
+  document.getElementById('file').dispatchEvent(new Event('change', { bubbles: true }));
+}, picture.png);
+await page.waitForFunction(() => /net in the picture is loaded/.test(document.getElementById('status').textContent), null, { timeout: 20000 });
+check('a PNG from here opens as the net it carries', (await page.evaluate(() => window.ptn.savePNML())) === original);
+
+// The download button names the file.
+await page.locator('#png').click();
+await page.waitForFunction(() => window.__downloads.some((d) => d.name === 'complaint.png'), null, { timeout: 20000 });
+check('the PNG is downloaded under the name of the net', true);
+
+// A link in the address opens the net at start.
+await page.goto(base + '/' + picture.link.slice(picture.link.indexOf('#')), { waitUntil: 'domcontentloaded' });
+await page.waitForFunction(() => window.ptnReady === true, null, { timeout: 20000 });
+await page.waitForFunction(() => /net of the link is loaded/.test(document.getElementById('status').textContent), null, { timeout: 20000 });
+check('a link opens its net when the page starts', (await page.evaluate(() => window.ptn.savePNML())) === original);
+check('the address no longer carries the net', !(await page.evaluate(() => location.hash)));
+
 // ── a file the page should refuse ───────────────────────────────────────────
 
 await page.evaluate(async () => {
