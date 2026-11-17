@@ -117,6 +117,12 @@ Plan: `plan-web-worker.md`.
 
 Nothing: the three plans are built (blocks H, I, J).
 
+## Built 2026-11-17 (branch `feature/examples-web`, one release)
+
+- [x] Example nets (PetriNet.js `examples/`, web application menu and start card).
+- [x] Analysis result in the document (`PtAnalysisStamp`, `ptmap analyze --write`, Net menu entry,
+  undo, out-of-date row). Open: try it in the real editor (undo, Ctrl+Z on the canvas).
+
 ## Planned, waiting to be built (2026-11-16)
 
 - Take a marking, search further, say why (ideas 1 to 3): `plan-marking-search-why.md`

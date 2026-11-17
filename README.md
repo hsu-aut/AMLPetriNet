@@ -80,6 +80,12 @@ include it. `npm ci` in `web` installs PetriNet.js from its tag on GitHub. The p
   transitions that can never fire, deadlocks, liveness, invariants, siphons and
   traps. A finding leads to the element it is about, rings the set of elements
   it covers, or hands over the firings that lead into the marking it names.
+- **Write Analysis Result** (Net menu) writes what the analysis found into the
+  document, as the attribute `AnalysisResult` of the net: class, bounded (with the
+  bound), live, deadlock free, sound for a workflow net, the number of markings and
+  the limits. It is one step of the editor's undo. A hash of the net is stored with
+  it, so the plugin can tell when the net has changed since and says so; an Update
+  that changes the net removes the result. An analysis alone never writes.
 - **State space** draws every marking the net can reach and the firings between
   them; a click walks the net into that marking, and the query line answers
   whether a marking you have in mind is reachable, with the way there.
@@ -193,6 +199,12 @@ GitHub shows a result at a line of a file. A net has no lines, so every result p
 line 1 and names the element in its text. The same file uploaded from two paths is two
 analyses. Uploading the quality gate of this repository would keep a deadlock open for
 ever, so the repository's own CI does not upload.
+
+`--write out.aml` stores the analysis result in the document, as the plugin's Write
+Analysis Result does: the file `out.aml` (which may be the input) holds the
+attribute `AnalysisResult` on every analysed net, and the JSON report says per net
+whether a stored result is `current`, `out-of-date` or `none`. Nothing is written
+on exit 1 to 3. A PNML file has nowhere to keep a result and gives exit 1.
 
 The report also names the class of the net (state machine, marked graph,
 free-choice and so on) and, for a workflow net, whether it is sound. A statement

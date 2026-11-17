@@ -211,9 +211,15 @@ follows what the FPD modeler already offers, so that both tools feel alike.
   the structural findings, the reading warnings and the conformance report.
 - **Web application**: the page carries the same bar and panels. The API does not
   change; analysis runs in the browser.
-- **Document**: unchanged. The simulation never writes, and analysis never
-  writes. An AML document saved during or after a simulation holds the initial
-  marking it always held, which a test asserts.
+- **Document**: unchanged by a run. The simulation never writes, and an analysis
+  never writes by itself. One explicit command writes its summary: **Write
+  Analysis Result** in the Net menu and `ptmap analyze --write` store the class,
+  the verdicts (bounded, live, deadlock free, sound), the number of markings and
+  the limits as the attribute `AnalysisResult` of the net, with a fingerprint of
+  the net it describes (`plan-analysis-stamp.md`, decided 2026-11-16). An update
+  that changes the net removes the result; the plugin says so. An AML document
+  saved during or after a simulation holds the initial marking it always held,
+  which a test asserts.
 
 ## 6. Testing
 
