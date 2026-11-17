@@ -332,7 +332,12 @@
       status.className = kind;
     }
 
+    // The button that was pressed: the buttons are disabled while a request runs, and a disabled button loses the focus.
+    let pressed = null;
+
     function busy(text) {
+      const active = document.activeElement;
+      pressed = active && (active.tagName === 'BUTTON' || active.tagName === 'SELECT') ? active : null;
       working = true;
       say(text, 'busy');
       for (const id of ['validate', 'pnml', 'svg', 'png', 'link', 'aml', 'examples', 'example2', 'file', 'hierarchy']) {
@@ -346,6 +351,8 @@
       const loaded = document.body.classList.contains('loaded');
       for (const id of ['validate', 'pnml', 'svg', 'png', 'link', 'aml']) el(id).disabled = !loaded;
       for (const id of ['examples', 'example2', 'file', 'hierarchy']) el(id).disabled = false;
+      if (pressed && !pressed.disabled && document.activeElement === document.body) pressed.focus();
+      pressed = null;
     }
 
     /**

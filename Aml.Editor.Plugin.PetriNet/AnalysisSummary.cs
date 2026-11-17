@@ -10,7 +10,7 @@ namespace Aml.Editor.Plugin.PetriNet;
 /// </summary>
 public sealed record AnalysisSummary(
     IReadOnlyList<string> Classes, bool IsWorkflow, bool? Bounded, int? Bound, bool? Live, bool? DeadlockFree, bool? Sound,
-    IReadOnlyDictionary<string, string> Proof, int Markings, bool Complete, int LimitMarkings, int? LimitMilliseconds)
+    IReadOnlyDictionary<string, string> Proof, int Markings, bool Complete, int LimitMarkings, int? LimitMilliseconds, string? Core = null)
 {
     /// <summary>Reads the summary the page sent. Null where it is missing or not what the page promises.</summary>
     public static AnalysisSummary? Parse(JsonElement? summary)
@@ -37,7 +37,8 @@ public sealed record AnalysisSummary(
 
         var workflow = s.TryGetProperty("workflow", out var w) && w.ValueKind == JsonValueKind.Object;
         return new AnalysisSummary(classes, workflow, Flag(v, "bounded"), Number(v, "bound"), Flag(v, "live"), Flag(v, "deadlockFree"),
-            Flag(v, "sound"), proof, markings.GetInt32(), complete.GetBoolean(), limitMarkings.GetInt32(), Number(limits, "milliseconds"));
+            Flag(v, "sound"), proof, markings.GetInt32(), complete.GetBoolean(), limitMarkings.GetInt32(), Number(limits, "milliseconds"),
+            s.TryGetProperty("core", out var core) && core.ValueKind == JsonValueKind.String ? core.GetString() : null);
     }
 
     public PtAnalysisStamp ToStamp(DateTime analysedAt, string analysedBy) =>

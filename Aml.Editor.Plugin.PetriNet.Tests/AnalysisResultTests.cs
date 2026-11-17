@@ -14,7 +14,7 @@ public class AnalysisResultTests
     private const string Summary = """
         {"classes":["marked-graph","free-choice"],"workflow":null,
          "verdicts":{"bounded":true,"bound":2,"live":true,"deadlockFree":true,"sound":null,"proof":{"bounded":"place-invariants","live":"marked-graph"}},
-         "markings":12,"complete":true,"stopped":null,"limits":{"markings":20000,"milliseconds":2000}}
+         "markings":12,"complete":true,"stopped":null,"limits":{"markings":20000,"milliseconds":2000},"core":"0.9.0"}
         """;
 
     private static JsonElement? Json(string text) => JsonDocument.Parse(text).RootElement.Clone();
@@ -32,6 +32,7 @@ public class AnalysisResultTests
         Assert.Equal(12, summary.Markings);
         Assert.Equal((20000, 2000), (summary.LimitMarkings, summary.LimitMilliseconds));
         Assert.Equal("place-invariants", summary.Proof["bounded"]);
+        Assert.Equal("0.9.0", summary.Core);
     }
 
     [Theory]

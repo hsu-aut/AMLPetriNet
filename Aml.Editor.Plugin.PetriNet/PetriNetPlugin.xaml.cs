@@ -403,7 +403,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
             }
 
             var version = typeof(PetriNetPlugin).Assembly.GetName().Version?.ToString(3) ?? "0";
-            var stamp = summary.ToStamp(DateTime.UtcNow, "AMLPetriNet " + version);
+            var stamp = summary.ToStamp(DateTime.UtcNow, "AMLPetriNet " + version + (summary.Core != null ? ", petrinetjs " + summary.Core : ""));
 
             // One step of the editor's undo. Without the service the change just runs.
             EditorUndo.Transaction(_document, "Write analysis result", () =>
@@ -1092,7 +1092,8 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
             // A result written with Write Analysis Result describes the net as it was. Once the net differs, it
             // says so rather than let a reader trust it.
             var stored = CurrentHierarchy();
-            if (stored != null && PtNetUpdater.StampState(stored, net, _selectedNetIndex) == PtStampState.OutOfDate)
+            // Against the net in the document: with changes that are not written back yet the stored result still describes it.
+            if (stored != null && _pendingPnml == null && PtNetUpdater.StampState(stored, net, _selectedNetIndex) == PtStampState.OutOfDate)
                 hostFindings.Add(new HostFinding("AR01", "information", null, NetMenuState.StaleResult));
 
             _bridge?.SendHostFindings(hostFindings);
@@ -1355,7 +1356,13 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         {
             using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(example.Pnml));
             var nets = Pnml.ReadAll(stream);
-            var hierarchy = PtNetToCaex.AppendInto(_document, nets, UniqueHierarchyName(example.Id.Replace('-', '_')));
+            var document = _document;
+            InstanceHierarchyType? added = null;
+
+            // One step of the editor's undo, where it has one: Ctrl+Z takes the example out again.
+            EditorUndo.Transaction(document, "Add example net", () =>
+                added = PtNetToCaex.AppendInto(document, nets, UniqueHierarchyName(example.Id.Replace('-', '_'))));
+            var hierarchy = added!;
 
             BindHierarchy(hierarchy);
             _selectedNetIndex = 0;
