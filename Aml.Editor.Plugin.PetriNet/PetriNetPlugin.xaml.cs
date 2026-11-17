@@ -151,6 +151,8 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         ImportPnmlItem.Command = new RelayCommand<object>(_ => ExecuteImportPnml(), _ => _document != null);
         SimulateItem.Command = new RelayCommand<object>(_ => ExecuteSimulate(), _ => MenuItems().CanSimulate);
         AnalyseItem.Command = new RelayCommand<object>(_ => ExecuteAnalyse(), _ => MenuItems().CanAnalyse);
+        StateSpaceItem.Command = new RelayCommand<object>(_ => ShowPanel(ShowMessage.StateSpace), _ => MenuItems().CanAnalyse);
+        PropertiesItem.Command = new RelayCommand<object>(_ => ShowPanel(ShowMessage.Properties), _ => MenuItems().CanAnalyse);
         WriteAnalysisItem.Command = new RelayCommand<object>(_ => ExecuteWriteAnalysis(), _ => MenuItems().CanWriteAnalysis && !_resultAsked);
 
         // Created here, not in Loaded: the editor can call DocumentLoaded before
@@ -234,6 +236,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         _bridge.SimulationChanged += OnSimulationChanged;
         _bridge.Analysed += OnAnalysed;
         _bridge.AnalysisSummaryReady += OnAnalysisSummary;
+        _bridge.ExamplesReceived += OnExamples;
         _bridge.ElementSelected += OnElementSelected;
         _bridge.TransitionsFired += OnTransitionsFired;
         _bridge.Ready += OnModelerReady;
@@ -295,6 +298,12 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
 
         // The keys of a run (a click fires, Escape ends it) go to the canvas.
         Modeler.Focus();
+    }
+
+    /// <summary>Opens the state space or the properties panel on the canvas, as its own button there does.</summary>
+    private void ShowPanel(string what)
+    {
+        if (_bridge?.Show(what) != true) SetStatus("The modeler is not ready yet.");
     }
 
     private void ExecuteAnalyse()
@@ -1295,6 +1304,64 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
             PluginLog.Error("PNML import failed", ex);
             MessageBox.Show("Could not import that file:\n\n" + ex.Message,
                 "Import PNML", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private IReadOnlyList<ExampleNet> _examples = Array.Empty<ExampleNet>();
+
+    /// <summary>The page's classic nets, as a submenu of the Net menu: one entry per net, under its group.</summary>
+    private void OnExamples(IReadOnlyList<ExampleNet> examples)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            _examples = examples;
+            ExamplesItem.Items.Clear();
+            foreach (var group in examples.Select(e => e.Group).Distinct())
+            {
+                var groupItem = new MenuItem { Header = group };
+                foreach (var example in examples.Where(e => e.Group == group))
+                {
+                    var id = example.Id;
+                    var item = new MenuItem { Header = example.Title, ToolTip = example.Description };
+                    item.Click += (_, _) => ImportExample(id);
+                    groupItem.Items.Add(item);
+                }
+
+                ExamplesItem.Items.Add(groupItem);
+            }
+
+            ExamplesItem.IsEnabled = examples.Count > 0;
+        });
+    }
+
+    /// <summary>Adds a classic net to the document as a new instance hierarchy, as Import PNML does with a file.</summary>
+    private void ImportExample(string id)
+    {
+        var example = _examples.FirstOrDefault(e => e.Id == id);
+        if (example == null || _document == null)
+        {
+            SetStatus("Open an AML document first.");
+            return;
+        }
+
+        try
+        {
+            using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(example.Pnml));
+            var nets = Pnml.ReadAll(stream);
+            var hierarchy = PtNetToCaex.AppendInto(_document, nets, UniqueHierarchyName(example.Id.Replace('-', '_')));
+
+            BindHierarchy(hierarchy);
+            _selectedNetIndex = 0;
+            ClearFindings();
+            ShowPlaceholder(false);
+            PushToModeler(hierarchy);
+            PluginLog.Info($"Added the example '{example.Title}' as '{hierarchy.Name}'.");
+            SetStatus($"Added '{example.Title}' as '{hierarchy.Name}'. {example.Description}");
+        }
+        catch (Exception ex)
+        {
+            PluginLog.Error("Adding an example failed", ex);
+            SetStatus("Could not add the example: " + ex.Message);
         }
     }
 

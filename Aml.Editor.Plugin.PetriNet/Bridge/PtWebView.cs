@@ -72,6 +72,9 @@ public sealed class PtWebView : IDisposable
     /// </summary>
     public event Action<string?, System.Text.Json.JsonElement?, string?>? AnalysisSummaryReady;
 
+    /// <summary>The page sent its classic example nets, once after it was ready.</summary>
+    public event Action<IReadOnlyList<ExampleNet>>? ExamplesReceived;
+
 
     /// <summary>
     /// What the user selected on the canvas, by its PNML id, or null where the
@@ -309,6 +312,14 @@ public sealed class PtWebView : IDisposable
         return true;
     }
 
+    /// <summary>Ask the page to open a panel of the canvas. Not buffered.</summary>
+    public bool Show(string what)
+    {
+        if (!IsReady || _disposed || _view.CoreWebView2 == null) return false;
+        Post(ShowMessage.Create(what));
+        return true;
+    }
+
     /// <summary>Ask the page to analyse the net and send the result as data, to be written into the document. Not buffered.</summary>
     public bool AnalyseForResult()
     {
@@ -381,6 +392,10 @@ public sealed class PtWebView : IDisposable
                 // Only the answer to a request for a summary: a plain analysis that was ended by it must not be taken for it.
                 if (message.ForResult == true)
                     AnalysisSummaryReady?.Invoke(message.Pnml, message.Summary, message.Problem);
+                break;
+
+            case JsMessageType.Examples:
+                ExamplesReceived?.Invoke(message.Examples ?? Array.Empty<ExampleNet>());
                 break;
 
             case JsMessageType.Selected:

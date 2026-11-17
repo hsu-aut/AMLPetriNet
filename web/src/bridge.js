@@ -23,6 +23,7 @@
  *                                  Simulate button does; the canvas takes the
  *                                  keyboard focus. Always answered by one
  *                                  'simulation' message
+ *   { type: 'show', what }         open a panel on the canvas: 'stateSpace' or 'properties'
  *   { type: 'analyse', summary? }  analyse the net and open the list on the
  *                                  canvas; answered by 'analysed'
  *
@@ -37,6 +38,8 @@
  *                                  about it. problem is the modeler's reason
  *                                  when a start was refused or a run ended by
  *                                  itself, else null
+ *   { type: 'examples', examples: [{ id, group, title, description, pnml }] }
+ *                                  the classic nets of PetriNet.js, sent once after 'ready'
  *   { type: 'analysed', errors, warnings, information, problem, summary?, pnml? }
  *                                  answer to 'analyse': what the analysis
  *                                  computed (not the host's own findings), or
@@ -51,6 +54,7 @@
  *   { type: 'error', message }
  */
 
+import { examples } from 'petrinetjs/examples.js';
 import { analysedOf, hostFindingsOf, selectionOf } from './hostMessages.js';
 import { exportSvg } from './svg.js';
 
@@ -281,6 +285,11 @@ export function connectBridge(modeler) {
       } else if (msg.type === 'simulate') {
         await importQueue;
         simulate(msg.active);
+      } else if (msg.type === 'show') {
+        await importQueue;
+        // The panels the canvas has, opened as its own buttons do. A name the page does not know is ignored.
+        if (msg.what === 'stateSpace') await modeler.get('reachabilityView').show();
+        else if (msg.what === 'properties') modeler.get('propertiesPanel', false)?.open({ focus: true });
       } else if (msg.type === 'analyse') {
         await importQueue;
         await analyse(msg.summary === true);
@@ -306,6 +315,12 @@ export function connectBridge(modeler) {
   });
 
   post({ type: 'ready', url: location.href });
+
+  // The classic nets, for a host that offers them in its own menu: what to show, and the PNML to import.
+  post({
+    type: 'examples',
+    examples: examples.map(({ id, group, title, description, pnml }) => ({ id, group, title, description, pnml })),
+  });
 }
 
 export { installDiagnostics, post, showFatal };

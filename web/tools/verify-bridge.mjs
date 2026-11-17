@@ -59,6 +59,10 @@ const clearMessages = () => page.evaluate(() => (window.__hostMessages.length = 
 
 // ── boot ────────────────────────────────────────────────────────────────────
 await waitFor('ready');
+await waitFor('examples');
+const offered = (await messagesOfType('examples'))[0];
+check(offered.examples.length === 12 && offered.examples.every((e) => e.id && e.group && e.title && e.description && e.pnml.includes('<pnml')),
+  `the page offers its classic nets after ready: ${offered.examples.length}`);
 const ready = (await messagesOfType('ready'))[0];
 check(typeof ready.url === 'string' && ready.url.includes('index.html'), 'boot posts ready with the page url');
 
@@ -522,6 +526,17 @@ await clearMessages();
 await page.evaluate(() => window.__hostSend({ type: 'analyse' }));
 await waitFor('analysed');
 check(!('summary' in (await messagesOfType('analysed'))[0]), 'a plain analysis carries no summary');
+
+// A host can open the panels of the canvas.
+await page.evaluate(() => window.__hostSend({ type: 'show', what: 'stateSpace' }));
+await page.waitForTimeout(600);
+check(await page.evaluate(() => !document.querySelector('.ptn-states')?.hidden), 'show stateSpace opens the state space view');
+await page.evaluate(() => window.__hostSend({ type: 'show', what: 'properties' }));
+await page.waitForTimeout(300);
+check(await page.evaluate(() => window.ptn.get('propertiesPanel').isOpen), 'show properties opens the properties panel');
+await page.evaluate(() => window.__hostSend({ type: 'show', what: 'nonsense' }));
+await page.waitForTimeout(200);
+check((await messagesOfType('error')).length === 0, 'show with a name the page does not know raises no error');
 
 await browser.close();
 server.close();

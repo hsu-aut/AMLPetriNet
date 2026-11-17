@@ -138,4 +138,24 @@ public class AnalysisResultTests
             UndoRedoService.UnRegister();
         }
     }
+
+    [Fact]
+    public void TheExamplesOfThePageAreRead()
+    {
+        var message = JsonSerializer.Deserialize<JsToHostMessage>(
+            """{"type":"examples","examples":[{"id":"mutual-exclusion","group":"Synchronisation","title":"Mutual exclusion","description":"Two processes.","pnml":"<pnml/>"}]}""")!;
+        var example = Assert.Single(message.Examples!);
+        Assert.Equal(("mutual-exclusion", "Synchronisation", "Mutual exclusion"), (example.Id, example.Group, example.Title));
+        Assert.Equal("<pnml/>", example.Pnml);
+        Assert.Equal("examples", JsMessageType.Examples);
+    }
+
+    [Fact]
+    public void ThePanelsAreAskedForByName()
+    {
+        var show = JsonDocument.Parse(JsonSerializer.Serialize(ShowMessage.Create(ShowMessage.StateSpace))).RootElement;
+        Assert.Equal("show", show.GetProperty("type").GetString());
+        Assert.Equal("stateSpace", show.GetProperty("what").GetString());
+        Assert.Equal("properties", ShowMessage.Properties);
+    }
 }

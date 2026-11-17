@@ -44,8 +44,21 @@ public class JsToHostMessage
     /// <summary>For "analysed" messages asked for with a summary: what the analysis says about the net, as data. Null where it ended without an answer.</summary>
     [JsonPropertyName("summary")] public System.Text.Json.JsonElement? Summary { get; set; }
 
+    /// <summary>The classic example nets, for "examples" messages.</summary>
+    [JsonPropertyName("examples")] public ExampleNet[]? Examples { get; set; }
+
     /// <summary>True for the answer to an analysis asked for with a summary, whether it brought one or not.</summary>
     [JsonPropertyName("forResult")] public bool? ForResult { get; set; }
+}
+
+/// <summary>One of the classic nets the page offers: what to show in a menu, and the PNML to import.</summary>
+public sealed class ExampleNet
+{
+    [JsonPropertyName("id")] public string Id { get; set; } = "";
+    [JsonPropertyName("group")] public string Group { get; set; } = "";
+    [JsonPropertyName("title")] public string Title { get; set; } = "";
+    [JsonPropertyName("description")] public string Description { get; set; } = "";
+    [JsonPropertyName("pnml")] public string Pnml { get; set; } = "";
 }
 
 /// <summary>Type tags on the wire, kept as constants rather than loose strings.</summary>
@@ -62,6 +75,7 @@ public static class JsMessageType
     public const string Selected = "selected";
     public const string Fired = "fired";
     public const string Analysed = "analysed";
+    public const string Examples = "examples";
 
     // host -> modeler
     public const string ImportPnml = "importPNML";
@@ -72,6 +86,7 @@ public static class JsMessageType
     public const string HostFindings = "hostFindings";
     public const string Simulate = "simulate";
     public const string Analyse = "analyse";
+    public const string Show = "show";
 }
 
 /// <summary>
@@ -113,6 +128,15 @@ public static class HostFindingsMessage
 public static class SimulateMessage
 {
     public static object Create(bool active) => new { type = JsMessageType.Simulate, active };
+}
+
+/// <summary>Opens a panel on the canvas, as its own button there does.</summary>
+public static class ShowMessage
+{
+    public const string StateSpace = "stateSpace";
+    public const string Properties = "properties";
+
+    public static object Create(string what) => new { type = JsMessageType.Show, what };
 }
 
 /// <summary>

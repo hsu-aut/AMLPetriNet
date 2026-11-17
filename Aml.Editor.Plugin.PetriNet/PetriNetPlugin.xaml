@@ -81,6 +81,10 @@
                                 <MenuItem x:Name="ImportPnmlItem"
                                           Header="Import PNML..."
                                           ToolTip="Load a .pnml file and add its net as a new instance hierarchy."/>
+                                <MenuItem x:Name="ExamplesItem"
+                                          Header="New Net from Example"
+                                          IsEnabled="False"
+                                          ToolTip="Add one of twelve classic nets (mutual exclusion, dining philosophers, a workflow net and more) as a new instance hierarchy."/>
                                 <Separator/>
                                 <MenuItem x:Name="SimulateItem"
                                           Header="Simulate"
@@ -88,6 +92,12 @@
                                 <MenuItem x:Name="AnalyseItem"
                                           Header="Analyse"
                                           ToolTip="Check boundedness, deadlocks and invariants of the net and open the list on the canvas."/>
+                                <MenuItem x:Name="StateSpaceItem"
+                                          Header="State Space"
+                                          ToolTip="Draw every marking the net can reach and the firings between them, beside the net."/>
+                                <MenuItem x:Name="PropertiesItem"
+                                          Header="Properties"
+                                          ToolTip="Open the properties panel of the canvas: name, marking and weight of the selected element."/>
                                 <MenuItem x:Name="WriteAnalysisItem"
                                           Header="Write Analysis Result"
                                           ToolTip="Analyse the net and write what was found (class, bounded, live, deadlock free, sound) into the document, as the attribute AnalysisResult of the net. Ctrl+Z in the editor removes it."/>
