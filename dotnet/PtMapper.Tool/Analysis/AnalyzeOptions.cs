@@ -22,12 +22,13 @@ public sealed record AnalyzeOptions(
     int TimeoutSeconds,
     bool All,
     bool RequireComplete,
-    string? Output = null)
+    string? Output = null,
+    string? Write = null)
 {
     public const string UsageText = """
         ptmap analyze <in.pnml|in.aml> [hierarchy] [--format text|json|sarif|junit] [--output file]
                       [--fail-on error|warning|never] [--markings N] [--time-limit ms] [--timeout s]
-                      [--all] [--require-complete]
+                      [--all] [--require-complete] [--write out.aml]
         """;
 
     /// <summary>Reads the arguments after "analyze". An error is returned as text, never thrown.</summary>
@@ -42,6 +43,7 @@ public sealed record AnalyzeOptions(
         var all = false;
         var requireComplete = false;
         string? output = null;
+        string? write = null;
 
         for (var i = 0; i < args.Count; i++)
         {
@@ -61,6 +63,10 @@ public sealed record AnalyzeOptions(
                 case "--format":
                     format = Value() ?? "";
                     if (format is not ("text" or "json" or "sarif" or "junit")) return (null, $"--format takes text, json, sarif or junit, not '{format}'.");
+                    break;
+                case "--write":
+                    write = Value();
+                    if (string.IsNullOrWhiteSpace(write) || write.StartsWith("--", StringComparison.Ordinal)) return (null, "--write takes the name of the AML file to write.");
                     break;
                 case "--output":
                     output = Value();
@@ -88,6 +94,6 @@ public sealed record AnalyzeOptions(
         if (positional.Count is < 1 or > 2) return (null, "analyze takes a file and, for an AML file, optionally the name of a hierarchy.");
 
         return (new AnalyzeOptions(positional[0], positional.Count > 1 ? positional[1] : null,
-            format, failOn, markings, timeLimit, timeout, all, requireComplete, output), null);
+            format, failOn, markings, timeLimit, timeout, all, requireComplete, output, write), null);
     }
 }

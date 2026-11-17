@@ -21,13 +21,20 @@ public static class AnalyzeCommand
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error, IAnalysisRunner runner)
+    public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error, IAnalysisRunner runner, TimeProvider? time = null)
     {
         var (options, problem) = AnalyzeOptions.Parse(args);
         if (options == null)
         {
             error.WriteLine(problem);
             error.WriteLine(AnalyzeOptions.UsageText);
+            return ExitCodes.Usage;
+        }
+
+        // An analysis result goes into an AutomationML document; a PNML file has nowhere to keep it.
+        if (options.Write != null && !options.File.EndsWith(".aml", StringComparison.OrdinalIgnoreCase))
+        {
+            error.WriteLine("--write needs an AML file as input: a PNML file has nowhere to keep an analysis result.");
             return ExitCodes.Usage;
         }
 
@@ -93,10 +100,12 @@ public static class AnalyzeCommand
         }
 
         var reports = new List<NetReport>();
+        var cores = new CoreNetAnswer?[sources.Count];
         for (var i = 0; i < sources.Count; i++)
         {
             var index = analysable.IndexOf(sources[i]);
             var core = index >= 0 ? answer.Results.FirstOrDefault(r => r.Key == index.ToString(System.Globalization.CultureInfo.InvariantCulture)) : null;
+            cores[i] = core;
             reports.Add(Build(sources[i], structural[i], core, index >= 0));
 
             // A net that could be analysed and was not (no answer under its key, or
@@ -109,11 +118,34 @@ public static class AnalyzeCommand
             }
         }
 
+        // What each net of an AML document carries now, before anything is written.
+        for (var i = 0; i < sources.Count; i++)
+        {
+            if (sources[i].HierarchyElement == null) continue;
+            var state = PtNetUpdater.StampState(sources[i].HierarchyElement!, sources[i].Net, sources[i].Index);
+            reports[i] = reports[i] with { Stored = state switch { PtStampState.Current => "current", PtStampState.OutOfDate => "out-of-date", _ => "none" } };
+        }
+
         var counts = new Counts(reports.Sum(r => r.Counts.Error), reports.Sum(r => r.Counts.Warning), reports.Sum(r => r.Counts.Information));
         var exit = ExitCode(options, counts, reports);
+
+        int? written = null;
+        if (options.Write != null)
+        {
+            var (count, fault) = WriteStamps(sources, reports, cores, answer.Core, options, time ?? TimeProvider.System);
+            if (fault != null)
+            {
+                error.WriteLine(fault);
+                return ExitCodes.Failure;
+            }
+
+            written = count;
+            if (count == 0) error.WriteLine("note: no net could be analysed, so no analysis result was written.");
+        }
+
         var report = new AnalyzeReport(options.File, "petrinetjs " + answer.Core,
             new ReportLimits(options.Markings, options.TimeLimitMilliseconds), reports, counts, exit)
-        { Rules = answer.Rules ?? new() };
+        { Rules = answer.Rules ?? new(), Written = written };
 
         var text = Render(report, options).Replace("\r\n", "\n");
         if (options.Output == null)
@@ -133,6 +165,70 @@ public static class AnalyzeCommand
 
         output.WriteLine($"{options.Output}: {Plural(counts.Error, "error")}, {Plural(counts.Warning, "warning")}, {counts.Information} information.");
         return exit;
+    }
+
+    private static string ToolVersion() =>
+        (typeof(AnalyzeCommand).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+            .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? "0").Split('+')[0];
+
+    private static string Verdict(bool? value) => value switch { true => "true", false => "false", _ => "unknown" };
+
+    /// <summary>
+    /// Writes the analysis result of every analysed net into the document and saves it where --write says. Nothing is
+    /// saved if one net cannot be stamped: the file is whole or untouched.
+    /// </summary>
+    private static (int Count, string? Fault) WriteStamps(IReadOnlyList<NetSource> sources, IReadOnlyList<NetReport> reports,
+        IReadOnlyList<CoreNetAnswer?> cores, string coreVersion, AnalyzeOptions options, TimeProvider time)
+    {
+        var limits = options.TimeLimitMilliseconds is { } ms
+            ? $"{options.Markings} markings, {ms} ms"
+            : $"{options.Markings} markings, no time limit";
+        var by = $"ptmap {ToolVersion()}, petrinetjs {coreVersion}";
+        var now = time.GetUtcNow().UtcDateTime;
+
+        var count = 0;
+        CAEXDocument? document = null;
+        for (var i = 0; i < sources.Count; i++)
+        {
+            var source = sources[i];
+            if (!reports[i].Analysed || source.Document == null || source.HierarchyElement == null) continue;
+            document = source.Document;
+
+            var core = cores[i]!;
+            var v = core.Verdicts;
+            var proven = v == null ? "" : string.Join(", ", v.Proof.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => $"{p.Key}: {p.Value}"));
+            var stamp = new PtAnalysisStamp(core.Classes, Verdict(v?.Bounded), v?.Bounded == true ? v.Bound : null,
+                Verdict(v?.Live), Verdict(v?.DeadlockFree), core.Workflow != null ? Verdict(v?.Sound) : null,
+                proven.Length > 0 ? proven : null, core.Markings, reports[i].Complete, limits, now, by);
+
+            try
+            {
+                PtNetUpdater.WriteAnalysis(source.Document, source.HierarchyElement, source.Net, stamp, source.Index);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return (0, $"Could not write the analysis result of '{source.Net.Name ?? source.Net.Id}': {ex.Message}");
+            }
+
+            count++;
+        }
+
+        if (document != null)
+        {
+            var temporary = options.Write + ".ptmap-" + Guid.NewGuid().ToString("N")[..8] + ".tmp";
+            try
+            {
+                document.SaveToFile(temporary, true);
+                File.Move(temporary, options.Write!, overwrite: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                try { File.Delete(temporary); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                return (0, $"{options.Write}: {ex.Message}");
+            }
+        }
+
+        return (count, null);
     }
 
     private static string Plural(int count, string word) => count == 1 ? $"1 {word}" : $"{count} {word}s";
@@ -181,7 +277,7 @@ public static class AnalyzeCommand
             foreach (var f in core.Findings)
             {
                 findings.Add(new ReportedFinding(f.Rule, f.Severity, f.Element, f.Message,
-                    InternalId(source, f.Element), f.Marking, f.Cover, f.Firings, f.Proof));
+                    InternalId(source, f.Element), f.Marking, f.Cover, f.Firings, f.Proof, f.Bound, f.Live, f.Classes));
             }
         }
 
@@ -209,7 +305,12 @@ public static class AnalyzeCommand
             analysed ? core!.Unbounded : new List<string>(),
             analysed ? core!.Classes : new List<string>(),
             analysed && core!.Workflow is { } flow ? new WorkflowReport(flow.Start, flow.End, flow.Sound) : null,
-            counts, ordered);
+            counts, ordered)
+        {
+            Verdicts = analysed && core!.Verdicts is { } v
+                ? new VerdictsReport(v.Bounded, v.Bound, v.Live, v.DeadlockFree, v.Sound, v.Proof)
+                : null,
+        };
     }
 
     private static int Rank(string severity) => severity switch { "error" => 0, "warning" => 1, _ => 2 };

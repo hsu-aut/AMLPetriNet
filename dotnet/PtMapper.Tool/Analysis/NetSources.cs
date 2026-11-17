@@ -5,7 +5,8 @@ using PtMapper.Conversion.Models;
 namespace PtMapper.Tool.Analysis;
 
 /// <summary>A net of a file, with the hierarchy and, for AML, the element it came from.</summary>
-public sealed record NetSource(PtNet Net, string? Hierarchy, InternalElementType? Element);
+public sealed record NetSource(PtNet Net, string? Hierarchy, InternalElementType? Element,
+    CAEXDocument? Document = null, InstanceHierarchyType? HierarchyElement = null, int Index = 0);
 
 /// <summary>Reads the nets of a PNML or AML file, for the commands that look at them.</summary>
 public static class NetSources
@@ -41,7 +42,7 @@ public static class NetSources
             // Read and NetElements come out in the same order, so they pair up.
             var nets = CaexToPtNet.Read(hierarchy);
             var elements = CaexToPtNet.NetElements(hierarchy);
-            for (var i = 0; i < nets.Count; i++) sources.Add(new NetSource(nets[i], hierarchy.Name, elements[i]));
+            for (var i = 0; i < nets.Count; i++) sources.Add(new NetSource(nets[i], hierarchy.Name, elements[i], document, hierarchy, i));
         }
 
         return sources;
