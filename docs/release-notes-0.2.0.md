@@ -22,6 +22,8 @@ for CI. An analysis, a run and the state space still never write by themselves.
   and a sound and an unsound workflow net. Each has a drawn layout, a short text
   and a recorded answer of Analyse. The web application has the same nets in its
   menu and on its start card.
+- **Export LaTeX** in the Net menu writes the net as a TikZ picture with the `petri` library, laid out as on the canvas, for a paper. The web application has Download TeX.
+- **Links and pictures** (web application): Copy link gives a link that opens the net without a server; Download PNG and SVG write pictures that carry the net inside, and opening such a picture (or pasting the link) gives the net back.
 - **State Space and Properties** in the Net menu open those panels of the canvas.
 - **Take a marking.** A run's marking can become the initial marking of the net,
   in one undoable step.
@@ -36,6 +38,8 @@ for CI. An analysis, a run and the state space still never write by themselves.
   DOT or CSV.
 - The analysis states verdicts as data (bounded, bound, live, deadlock free,
   sound), and a workflow net drawn at its start is no longer called live.
+
+The modeler package PetriNet.js, which this plugin carries, also has a `petrinetjs` command (analyze, explore, tex) for PNML files without .NET, and a library of twelve example nets.
 
 ## Fixes
 
