@@ -281,8 +281,11 @@ export function connectBridge(modeler) {
         const pnml = await exportPnml();
         if (pnml !== null) post({ type: 'changed', pnml });
       } else if (msg.type === 'requestTex') {
+        // After an import that is running: the answer is about the net that is on the canvas when it ends.
+        await importQueue;
         post({ type: 'tex', tex: modeler.saveTikZ() });
       } else if (msg.type === 'requestSvg') {
+        await importQueue;
         post({ type: 'svg', svg: await exportSvg(modeler) });
       } else if (msg.type === 'hostFindings') {
         modeler.get('findings').setHostFindings(hostFindingsOf(msg.findings));

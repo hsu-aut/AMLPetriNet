@@ -1092,9 +1092,15 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
             // A result written with Write Analysis Result describes the net as it was. Once the net differs, it
             // says so rather than let a reader trust it.
             var stored = CurrentHierarchy();
-            // Against the net in the document: with changes that are not written back yet the stored result still describes it.
-            if (stored != null && _pendingPnml == null && PtNetUpdater.StampState(stored, net, _selectedNetIndex) == PtStampState.OutOfDate)
-                hostFindings.Add(new HostFinding("AR01", "information", null, NetMenuState.StaleResult));
+            // Against the net in the document, not the one on the canvas: with changes that are not written back yet, the
+            // stored result still describes the document.
+            if (stored != null)
+            {
+                var inDocument = CaexToPtNet.Read(stored);
+                if (_selectedNetIndex < inDocument.Count
+                    && PtNetUpdater.StampState(stored, inDocument[_selectedNetIndex], _selectedNetIndex) == PtStampState.OutOfDate)
+                    hostFindings.Add(new HostFinding("AR01", "information", null, NetMenuState.StaleResult));
+            }
 
             _bridge?.SendHostFindings(hostFindings);
 
@@ -1411,7 +1417,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         var dialog = new SaveFileDialog
         {
             Filter = "SVG files (*.svg)|*.svg|All files (*.*)|*.*",
-            FileName = (CurrentNet()?.Name ?? _hierarchyName ?? "petri-net") + ".svg",
+            FileName = SafeFileName(CurrentNet()?.Name ?? _hierarchyName, "petri-net") + ".svg",
             Title = "Export the diagram as a picture",
         };
         if (dialog.ShowDialog() != true) return;
@@ -1427,6 +1433,13 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
             PluginLog.Error("SVG export failed", ex);
             SetStatus("SVG export failed: " + ex.Message);
         }
+    }
+
+    /// <summary>A name the file dialog accepts: the characters a file name cannot hold are replaced, an empty name falls back.</summary>
+    private static string SafeFileName(string? name, string fallback)
+    {
+        var cleaned = string.Concat((name ?? "").Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)).Trim().Trim('.');
+        return cleaned.Length == 0 ? fallback : cleaned;
     }
 
     private async void ExportTexButton_Click(object sender, RoutedEventArgs e)
@@ -1447,7 +1460,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         var dialog = new SaveFileDialog
         {
             Filter = "LaTeX files (*.tex)|*.tex|All files (*.*)|*.*",
-            FileName = (CurrentNet()?.Name ?? _hierarchyName ?? "petri-net") + ".tex",
+            FileName = SafeFileName(CurrentNet()?.Name ?? _hierarchyName, "petri-net") + ".tex",
             Title = "Export the net as LaTeX",
         };
         if (dialog.ShowDialog() != true) return;
