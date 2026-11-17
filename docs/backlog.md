@@ -63,7 +63,14 @@ that all findings appear in the panel.
   Merged into `main`; the lock file points at PetriNet.js v0.2.1.
 - [x] E5. Export SVG during a run shows the document's marking (decision 8a.2 of
   the menu plan): PetriNet.js 0.6.1 (built; the tag waits for the push).
-- [ ] E4. Tried in the real AML Editor; version, release note and tag.
+- [x] E4. Tried in the real AML Editor 6.4.3.8 (2026-11-17, plugin 0.2.0): Net menu, examples,
+  Write Analysis Result and its undo step, a stale stamp removed by Update, LaTeX export, link, PNG
+  and SVG round trip, a 300 place ring analysed in 0.5 s. It found that an Update wrote every value as
+  an undo step of its own (1200 elements took minutes); fixed in 382b252. Version, release note and
+  tag are the maintainer's.
+- [ ] E6. The Update message counts every element it visited as updated ("33 updated" for one
+  renamed place); it should count what changed. A no-op Update of 1200 elements still takes about
+  10 s in the editor (`PtNetUpdater.ReadWiring` and `CaexToPtNet.ResolveEndpoints` walk the links).
 
 ## Block F: `ptmap analyze`
 
