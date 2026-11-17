@@ -113,6 +113,8 @@ copy.
 
 ## Web application
 
+![The web application with the dining philosophers and the list of findings](docs/web-app.png)
+
 ```bash
 dotnet run --project dotnet/PtMapper.Web
 ```
