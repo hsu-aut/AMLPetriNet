@@ -506,6 +506,23 @@ await page.waitForTimeout(500);
 check((await messagesOfType('error')).length > 0, 'a broken import is reported as an error');
 check(await page.evaluate(() => window.ptn != null), 'a broken import does not take the modeler down');
 
+// ── an analysis for a host that stores it ──
+await clearMessages();
+await page.evaluate(() => window.__hostSend({ type: 'analyse', summary: true }));
+await waitFor('analysed');
+const stored = (await messagesOfType('analysed'));
+check(stored.length === 1, `analyse with a summary was answered ${stored.length} times`);
+check(stored[0].summary?.verdicts !== undefined && stored[0].summary.complete === true, `the summary came: ${JSON.stringify(stored[0].summary)?.slice(0, 120)}`);
+check(['true', 'false'].includes(String(stored[0].summary?.verdicts?.deadlockFree)), 'the summary holds a verdict for deadlocks');
+const nowPnml = await page.evaluate(async () => window.ptn.savePNML());
+check(stored[0].pnml === nowPnml, 'the PNML that came with the summary is the net on the canvas');
+
+// An analysis asked for without a summary is what it always was.
+await clearMessages();
+await page.evaluate(() => window.__hostSend({ type: 'analyse' }));
+await waitFor('analysed');
+check(!('summary' in (await messagesOfType('analysed'))[0]), 'a plain analysis carries no summary');
+
 await browser.close();
 server.close();
 

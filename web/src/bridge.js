@@ -23,7 +23,7 @@
  *                                  Simulate button does; the canvas takes the
  *                                  keyboard focus. Always answered by one
  *                                  'simulation' message
- *   { type: 'analyse' }            analyse the net and open the list on the
+ *   { type: 'analyse', summary? }  analyse the net and open the list on the
  *                                  canvas; answered by 'analysed'
  *
  * Page -> host:
@@ -37,7 +37,7 @@
  *                                  about it. problem is the modeler's reason
  *                                  when a start was refused or a run ended by
  *                                  itself, else null
- *   { type: 'analysed', errors, warnings, information, problem }
+ *   { type: 'analysed', errors, warnings, information, problem, summary?, pnml? }
  *                                  answer to 'analyse': what the analysis
  *                                  computed (not the host's own findings), or
  *                                  why the net could not be analysed
@@ -242,14 +242,18 @@ export function connectBridge(modeler) {
     }
   };
 
-  const analyse = async () => {
+  const analyse = async (withSummary = false) => {
     const findings = modeler.get('findings');
     // The list is open before the answer is there, so that it can say it is working. The
     // search runs in a worker and the canvas stays usable; every request is answered once,
     // with null where the search was stopped or the net changed meanwhile.
     modeler.get('findingsPanel').open();
+
+    // A host that stores the result needs the net it was made from: exported before the search starts, and
+    // used only if the answer is not null, which an edit during the run makes it.
+    const pnml = withSummary ? await exportPnml() : null;
     const computed = await findings.analyse();
-    post(analysedOf(computed, findings.problem));
+    post(analysedOf(computed, findings.problem, withSummary ? { summary: findings.summary, pnml } : null));
   };
 
   window.chrome?.webview?.addEventListener('message', async (e) => {
@@ -279,7 +283,7 @@ export function connectBridge(modeler) {
         simulate(msg.active);
       } else if (msg.type === 'analyse') {
         await importQueue;
-        await analyse();
+        await analyse(msg.summary === true);
       } else if (msg.type === 'setTheme') {
         const theme = msg.theme === 'dark' ? 'dark' : 'light';
         document.documentElement.setAttribute('data-theme', theme);

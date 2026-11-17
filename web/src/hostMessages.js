@@ -29,7 +29,7 @@ export function hostFindingsOf(findings) {
 /** What the host is told when the analysis ended without an answer. */
 export const ANALYSIS_ENDED = 'The analysis was stopped, or the net changed while it ran. Analyse again.';
 
-export function analysedOf(computed, problem) {
+export function analysedOf(computed, problem, extra = null) {
   // null is an analysis that ended without an answer: stopped, or the net changed.
   if (computed === null) problem = problem || ANALYSIS_ENDED;
   const count = (severity) => (computed ?? []).filter((finding) => finding.severity === severity).length;
@@ -39,6 +39,10 @@ export function analysedOf(computed, problem) {
     warnings: count('warning'),
     information: count('information'),
     problem: typeof problem === 'string' && problem ? problem : null,
+    // For a host that stores the answer: what the analysis says about the net as data, and the PNML it was
+    // made from, so that the host can check it is still the net of the document. Null where the analysis
+    // ended without an answer.
+    ...(extra ? { summary: computed === null ? null : (extra.summary ?? null), pnml: computed === null ? null : (extra.pnml ?? null) } : {}),
   };
 }
 

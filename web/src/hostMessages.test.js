@@ -54,3 +54,18 @@ test('an analysis that ended without an answer says so and counts nothing', () =
   assert.equal(answer.errors + answer.warnings + answer.information, 0);
   assert.match(answer.problem, /stopped, or the net changed/);
 });
+
+test('an analysis asked for with a summary carries it and the net it was made from, and not after a stopped search', () => {
+  const summary = { verdicts: { bounded: true } };
+  const answer = analysedOf([{ severity: 'warning' }], null, { summary, pnml: '<pnml/>' });
+  assert.deepEqual(answer.summary, summary);
+  assert.equal(answer.pnml, '<pnml/>');
+
+  const stopped = analysedOf(null, null, { summary, pnml: '<pnml/>' });
+  assert.equal(stopped.summary, null);
+  assert.equal(stopped.pnml, null);
+  assert.equal(stopped.problem.length > 0, true);
+
+  // Without the request the message is what it always was.
+  assert.equal('summary' in analysedOf([], null), false);
+});
