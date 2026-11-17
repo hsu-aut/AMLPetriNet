@@ -955,16 +955,25 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
                 return;
             }
 
-            PtUpdateSummary summary;
-            if (hierarchy == null)
+            // One step of the editor's undo for the whole update. Without it every attribute is a step of its own, and
+            // the editor rebuilds its list of undo actions after each one: a net of 900 elements took minutes.
+            PtUpdateSummary summary = null!;
+            var written = _document;
+            var selected = _selectedNetIndex;
+            var current = hierarchy;
+            EditorUndo.Transaction(written, "Update Petri net", () =>
             {
-                hierarchy = PtNetToCaex.AppendInto(_document, net, PtNetToCaex.DefaultHierarchyName);
-                summary = new PtUpdateSummary(net.Places.Count + net.Transitions.Count + net.Arcs.Count + 1, 0, 0);
-            }
-            else
-            {
-                summary = PtNetUpdater.UpdateInPlace(_document, hierarchy, net, _selectedNetIndex);
-            }
+                if (current == null)
+                {
+                    current = PtNetToCaex.AppendInto(written, net, PtNetToCaex.DefaultHierarchyName);
+                    summary = new PtUpdateSummary(net.Places.Count + net.Transitions.Count + net.Arcs.Count + 1, 0, 0);
+                }
+                else
+                {
+                    summary = PtNetUpdater.UpdateInPlace(written, current, net, selected);
+                }
+            });
+            hierarchy = current!;
             BindHierarchy(hierarchy);
 
             _pendingPnml = null;
@@ -1259,7 +1268,11 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         try
         {
             var net = new PtNet { Id = "net_1", Name = "Petri net" };
-            var hierarchy = PtNetToCaex.AppendInto(_document, net, UniqueHierarchyName("PetriNets"));
+            InstanceHierarchyType? appended = null;
+            var target = _document;
+            EditorUndo.Transaction(target, "New Petri net", () =>
+                appended = PtNetToCaex.AppendInto(target, net, UniqueHierarchyName("PetriNets")));
+            var hierarchy = appended!;
 
             BindHierarchy(hierarchy);
             _selectedNetIndex = 0;
@@ -1302,8 +1315,12 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
             if (placed > 0)
                 PluginLog.Info($"The file had no layout for {placed} element(s); arranged them left to right.");
 
-            var hierarchy = PtNetToCaex.AppendInto(
-                _document, nets, UniqueHierarchyName(Path.GetFileNameWithoutExtension(dialog.FileName)));
+            InstanceHierarchyType? appended = null;
+            var target = _document;
+            var hierarchyName = UniqueHierarchyName(Path.GetFileNameWithoutExtension(dialog.FileName));
+            EditorUndo.Transaction(target, "Import Petri net", () =>
+                appended = PtNetToCaex.AppendInto(target, nets, hierarchyName));
+            var hierarchy = appended!;
 
             BindHierarchy(hierarchy);
             _selectedNetIndex = 0;

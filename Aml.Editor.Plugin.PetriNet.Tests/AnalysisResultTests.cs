@@ -141,6 +141,26 @@ public class AnalysisResultTests
     }
 
     [Fact]
+    public void AnUpdateWithoutChangesIsNoUndoCommandAtAll()
+    {
+        // Each value written is a command of the editor's undo, and the editor rebuilds its list of undo actions
+        // after each: writing the unchanged values of a net of 1200 elements took half a minute.
+        var (document, hierarchy, net) = Document();
+        // The first update fills in what a converted document leaves empty (names, weights); the second has nothing to write.
+        PtNetUpdater.UpdateInPlace(document, hierarchy, net);
+        var undo = UndoRedoService.Register();
+        try
+        {
+            PtNetUpdater.UpdateInPlace(document, hierarchy, net);
+            Assert.Empty(undo.UndoActions(document));
+        }
+        finally
+        {
+            UndoRedoService.UnRegister();
+        }
+    }
+
+    [Fact]
     public void TheExamplesOfThePageAreRead()
     {
         var message = JsonSerializer.Deserialize<JsToHostMessage>(

@@ -269,8 +269,8 @@ internal static class PtWrite
                 if (transition.IsSilent)
                 {
                     var silent = ie.Attribute[PtNames.Attributes.IsSilent] ?? ie.Attribute.Append(PtNames.Attributes.IsSilent);
-                    silent.AttributeDataType = "xs:boolean";
-                    silent.Value = "true";
+                    if (silent.AttributeDataType != "xs:boolean") silent.AttributeDataType = "xs:boolean";
+                    SetIfChanged(silent, "true");
                 }
                 else
                 {
@@ -318,7 +318,16 @@ internal static class PtWrite
 
         var nameAttr = identification.Attribute[PtNames.Attributes.Name]
             ?? AppendString(identification, PtNames.Attributes.Name);
-        nameAttr.Value = name ?? string.Empty;
+        SetIfChanged(nameAttr, name ?? string.Empty);
+    }
+
+    /// <summary>
+    /// Writes a value only where it differs. Every write is a command of the editor's undo, and the editor rebuilds
+    /// its list of undo actions as they come: rewriting the unchanged values of a net of 1200 elements took half a minute.
+    /// </summary>
+    private static void SetIfChanged(AttributeType attribute, string value)
+    {
+        if (!string.Equals(attribute.Value, value, StringComparison.Ordinal)) attribute.Value = value;
     }
 
     internal static void SetViewInformation(InternalElementType ie, PtBounds? bounds)
@@ -369,6 +378,8 @@ internal static class PtWrite
     /// </summary>
     internal static void ReplaceWaypoints(InternalElementType ie, IReadOnlyList<PtPoint> waypoints)
     {
+        if (WaypointsAre(ie, waypoints)) return;
+
         foreach (var stale in ie.Attribute
                      .Where(a => a.Name != null && a.Name.StartsWith(PtNames.Attributes.WaypointPrefix, StringComparison.Ordinal))
                      .ToList())
@@ -385,6 +396,25 @@ internal static class PtWrite
             SetChild(position, PtNames.Attributes.X, waypoints[i].X);
             SetChild(position, PtNames.Attributes.Y, waypoints[i].Y);
         }
+    }
+
+    /// <summary>Whether the element already holds exactly these routing points, so that nothing needs writing.</summary>
+    private static bool WaypointsAre(InternalElementType ie, IReadOnlyList<PtPoint> waypoints)
+    {
+        var stored = ie.Attribute
+            .Where(a => a.Name != null && a.Name.StartsWith(PtNames.Attributes.WaypointPrefix, StringComparison.Ordinal))
+            .ToList();
+        if (stored.Count != waypoints.Count) return false;
+
+        for (var i = 0; i < waypoints.Count; i++)
+        {
+            var waypoint = ie.Attribute[PtNames.Attributes.WaypointPrefix + (i + 1).ToString(CultureInfo.InvariantCulture)];
+            var position = waypoint?.Attribute[PtNames.Attributes.Position];
+            if (position == null) return false;
+            if (position.Attribute[PtNames.Attributes.X]?.Value != waypoints[i].X.ToString("0.##", CultureInfo.InvariantCulture)) return false;
+            if (position.Attribute[PtNames.Attributes.Y]?.Value != waypoints[i].Y.ToString("0.##", CultureInfo.InvariantCulture)) return false;
+        }
+        return true;
     }
 
     // ── interfaces and links ────────────────────────────────────────────────
@@ -452,12 +482,12 @@ internal static class PtWrite
     {
         var child = parent.Attribute[name] ?? parent.Attribute.Append(name);
         if (string.IsNullOrEmpty(child.AttributeDataType)) child.AttributeDataType = "xs:double";
-        child.Value = value.ToString("0.##", CultureInfo.InvariantCulture);
+        SetIfChanged(child, value.ToString("0.##", CultureInfo.InvariantCulture));
     }
 
     internal static void SetValue(InternalElementType ie, string name, string value)
     {
         var attribute = ie.Attribute[name] ?? ie.Attribute.Append(name);
-        attribute.Value = value;
+        SetIfChanged(attribute, value);
     }
 }
