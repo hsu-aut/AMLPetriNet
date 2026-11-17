@@ -356,7 +356,7 @@ public static class PtRoundTripCheck
     /// actually tested.
     ///
     /// Left out, because another check owns them: the attributes the language
-    /// owns on net elements, the interfaces that join arcs to nodes, the links
+    /// owns on net elements, the analysis result a tool wrote on a net, the interfaces that join arcs to nodes, the links
     /// that use them, the CAEX name of a net element, and net elements that
     /// exist in only one of the two documents. Left out because they change on
     /// every save: the writing time and the schema location.
@@ -385,6 +385,7 @@ public static class PtRoundTripCheck
 
             if (onNetElement && local == "Attribute" && PtWrite.IsLanguageOwned((string?)element.Attribute("Name")))
                 return;
+            if (onNetElement && PtWrite.IsToolOwned(element)) return;
             if (onNetElement && local == "ExternalInterface" && IsArcEnd((string?)element.Attribute("RefBaseClassPath")))
                 return;
             if (local == "InternalLink"

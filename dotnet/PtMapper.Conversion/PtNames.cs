@@ -82,6 +82,28 @@ public static class PtNames
         /// unused for arcs.
         /// </summary>
         public const string WaypointPrefix = "Waypoint_";
+
+        /// <summary>
+        /// The container a tool writes on a PT_Net element to record what an
+        /// analysis found, see <see cref="PtAnalysisStamp"/>. An instance
+        /// attribute no class declares, like IsSilent. It counts as ours only
+        /// when it has a <see cref="NetFingerprint"/> child.
+        /// </summary>
+        public const string AnalysisResult = "AnalysisResult";
+
+        public const string NetClass = "NetClass";
+        public const string Bounded = "Bounded";
+        public const string Bound = "Bound";
+        public const string Live = "Live";
+        public const string DeadlockFree = "DeadlockFree";
+        public const string Sound = "Sound";
+        public const string ProvenBy = "ProvenBy";
+        public const string Markings = "Markings";
+        public const string SearchComplete = "SearchComplete";
+        public const string Limits = "Limits";
+        public const string NetFingerprint = "NetFingerprint";
+        public const string AnalysedAt = "AnalysedAt";
+        public const string AnalysedBy = "AnalysedBy";
     }
 
     /// <summary>Fixed SystemUnitClass ids, taken from the library file.</summary>

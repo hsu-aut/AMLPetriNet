@@ -78,6 +78,73 @@ public static class PtNetUpdater
     }
 
     /// <summary>
+    /// Writes the result of an analysis onto the net element, as one
+    /// AnalysisResult attribute. Nothing else in the document changes, and no
+    /// library or alias is added.
+    /// </summary>
+    /// <param name="net">
+    /// The net that was analysed. It has to be the document's net: if its
+    /// fingerprint differs, something changed since the analysis ran.
+    /// </param>
+    /// <exception cref="InvalidOperationException">
+    /// Always before the first write: no such net, an AnalysisResult that is not
+    /// ours, a net that differs from the analysed one, or elements of the net
+    /// that the diagram cannot show.
+    /// </exception>
+    public static void WriteAnalysis(
+        CAEXDocument doc, InstanceHierarchyType ih, PtNet net, PtAnalysisStamp stamp, int netIndex = 0)
+    {
+        ArgumentNullException.ThrowIfNull(doc);
+        ArgumentNullException.ThrowIfNull(ih);
+        ArgumentNullException.ThrowIfNull(net);
+        ArgumentNullException.ThrowIfNull(stamp);
+        stamp.Validate();
+
+        var netIE = FindNet(ih, netIndex)
+            ?? throw new InvalidOperationException($"The hierarchy '{ih.Name}' has no net number {netIndex}. Nothing was written.");
+        var label = net.Name ?? net.Id;
+
+        if (PtWrite.HasForeignStamp(netIE))
+            throw new InvalidOperationException(
+                $"'{label}' already has an attribute called '{PtNames.Attributes.AnalysisResult}' that this tool did not write. Nothing was written.");
+
+        if (CaexToPtNet.UnresolvedIn(netIE).Count > 0)
+            throw new InvalidOperationException(
+                $"'{label}' has elements the diagram cannot show, so the net analysed is not the whole net. Nothing was written.");
+
+        var fingerprint = PtNetFingerprint.Of(net);
+        var inDocument = PtNetFingerprint.Of(CaexToPtNet.Read(ih)[netIndex]);
+        if (!string.Equals(fingerprint, inDocument, StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                $"'{label}' in the document is not the net that was analysed. Nothing was written.");
+
+        PtWrite.SetAnalysisStamp(netIE, stamp, fingerprint);
+    }
+
+    /// <summary>
+    /// Whether the net of the document carries a result of ours, and whether
+    /// the fingerprint it holds still matches <paramref name="net"/>.
+    /// </summary>
+    public static PtStampState StampState(InstanceHierarchyType ih, PtNet net, int netIndex = 0)
+    {
+        ArgumentNullException.ThrowIfNull(ih);
+        ArgumentNullException.ThrowIfNull(net);
+
+        var netIE = FindNet(ih, netIndex);
+        var stored = netIE == null ? null : PtWrite.StoredFingerprint(netIE);
+        if (stored == null) return PtStampState.None;
+        return string.Equals(stored, PtNetFingerprint.Of(net), StringComparison.Ordinal)
+            ? PtStampState.Current
+            : PtStampState.OutOfDate;
+    }
+
+    private static InternalElementType? FindNet(InstanceHierarchyType ih, int netIndex)
+    {
+        var nets = CaexToPtNet.NetElements(ih);
+        return netIndex >= 0 && netIndex < nets.Count ? nets[netIndex] : null;
+    }
+
+    /// <summary>
     /// Every arc has to name two nodes of the net. An arc that does not would be
     /// written without links, and every later read would report it as broken.
     /// </summary>
@@ -151,6 +218,20 @@ public static class PtNetUpdater
         }
         PtWrite.SetDisplayName(netIE, net.Name, net.Id, netIsNew);
         PtWrite.SetIdentification(netIE, net.Id, net.Name);
+
+        // An analysis result describes one net. If this is another one, the
+        // result would be read as true of something it never saw, so it goes.
+        // The same net, moved or renamed, keeps it byte for byte.
+        if (!netIsNew)
+        {
+            var stored = PtWrite.StoredFingerprint(netIE);
+            if (stored != null && !string.Equals(stored, PtNetFingerprint.Of(net), StringComparison.Ordinal))
+            {
+                PtWrite.RemoveStamps(netIE);
+                notes.Add($"Removed the analysis result of '{net.Name ?? net.Id}': the net changed. "
+                    + "Write it again from the Net menu.");
+            }
+        }
 
         // Existing PT children by their PNML id. Anything without one, or of a
         // foreign type, is not ours and stays untouched.

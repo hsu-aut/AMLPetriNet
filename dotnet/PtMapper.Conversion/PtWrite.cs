@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Xml.Linq;
 using Aml.Engine.CAEX;
 using Aml.Engine.CAEX.Extensions;
 using PtMapper.Conversion.Models;
@@ -26,6 +27,105 @@ internal static class PtWrite
             || attributeName == PtNames.Attributes.Weight
             || attributeName == PtNames.Attributes.IsSilent
             || attributeName.StartsWith(PtNames.Attributes.WaypointPrefix, StringComparison.Ordinal));
+
+    /// <summary>
+    /// The analysis result a tool wrote: an attribute named AnalysisResult that
+    /// has a NetFingerprint child. One without that child is someone else's and
+    /// is never touched. Kept apart from <see cref="IsLanguageOwned"/>, which
+    /// names what the language itself owns.
+    /// </summary>
+    internal static bool IsToolOwned(AttributeType? attribute) =>
+        attribute != null
+        && attribute.Name == PtNames.Attributes.AnalysisResult
+        && attribute.Attribute.Any(c => c.Name == PtNames.Attributes.NetFingerprint);
+
+    /// <summary>The same test on the XML, for the round trip check.</summary>
+    internal static bool IsToolOwned(XElement element) =>
+        element.Name.LocalName == "Attribute"
+        && (string?)element.Attribute("Name") == PtNames.Attributes.AnalysisResult
+        && element.Elements().Any(c => c.Name.LocalName == "Attribute"
+                                       && (string?)c.Attribute("Name") == PtNames.Attributes.NetFingerprint);
+
+    /// <summary>Our analysis containers on a net element, normally none or one.</summary>
+    internal static List<AttributeType> ToolStamps(InternalElementType netIE) =>
+        netIE.Attribute.Where(IsToolOwned).ToList();
+
+    /// <summary>An AnalysisResult attribute that is not ours.</summary>
+    internal static bool HasForeignStamp(InternalElementType netIE) =>
+        netIE.Attribute.Any(a => a.Name == PtNames.Attributes.AnalysisResult && !IsToolOwned(a));
+
+    internal static string? StoredFingerprint(InternalElementType netIE) =>
+        ToolStamps(netIE).Select(s => s.Attribute[PtNames.Attributes.NetFingerprint]?.Value).FirstOrDefault();
+
+    internal static void RemoveStamps(InternalElementType netIE)
+    {
+        foreach (var stamp in ToolStamps(netIE)) stamp.Remove();
+    }
+
+    /// <summary>
+    /// Writes the container with all its children. An existing one of ours is
+    /// emptied and refilled, so it keeps its place among the attributes.
+    /// </summary>
+    internal static void SetAnalysisStamp(InternalElementType netIE, PtAnalysisStamp stamp, string fingerprint)
+    {
+        var container = ToolStamps(netIE).FirstOrDefault()
+            ?? netIE.Attribute.Append(PtNames.Attributes.AnalysisResult);
+
+        foreach (var child in container.Attribute.ToList()) child.Remove();
+
+        container.AttributeDataType = "xs:string";
+        container.Version = PtAnalysisStamp.LayoutVersion;
+        container.Description =
+            "What an analysis found about this net. It describes the net only while NetFingerprint "
+            + "matches it, and AnalysedAt says when it was written.";
+
+        void Add(string name, string type, string value, string description)
+        {
+            var child = container.Attribute.Append(name);
+            child.AttributeDataType = type;
+            child.Value = value;
+            child.Description = description;
+        }
+
+        var classes = stamp.NetClasses.Count == 0 ? "none" : string.Join(", ", stamp.NetClasses);
+        Add(PtNames.Attributes.NetClass, "xs:string", classes,
+            "The classes of net the structure puts this net in, or none.");
+        Add(PtNames.Attributes.Bounded, "xs:string", stamp.Bounded,
+            "Whether every place stays below some number of tokens: true, false or unknown.");
+        if (stamp.Bounded == "true" && stamp.Bound.HasValue)
+            Add(PtNames.Attributes.Bound, "xs:nonNegativeInteger",
+                stamp.Bound.Value.ToString(CultureInfo.InvariantCulture),
+                "The most tokens any place holds in any reachable marking.");
+        Add(PtNames.Attributes.Live, "xs:string", stamp.Live,
+            "Whether every transition can always fire again later: true, false or unknown.");
+        Add(PtNames.Attributes.DeadlockFree, "xs:string", stamp.DeadlockFree,
+            "Whether every reachable marking enables some transition: true, false or unknown.");
+        if (stamp.Sound != null)
+            Add(PtNames.Attributes.Sound, "xs:string", stamp.Sound,
+                "Whether this workflow net is sound: true, false or unknown.");
+        if (!string.IsNullOrEmpty(stamp.ProvenBy))
+            Add(PtNames.Attributes.ProvenBy, "xs:string", stamp.ProvenBy!,
+                "Which verdicts rest on a theorem about the structure rather than on the search.");
+        Add(PtNames.Attributes.Markings, "xs:nonNegativeInteger",
+            stamp.Markings.ToString(CultureInfo.InvariantCulture),
+            "How many markings the search found.");
+        Add(PtNames.Attributes.SearchComplete, "xs:boolean", stamp.SearchComplete ? "true" : "false",
+            "Whether the search covered the whole state space; if false, the verdicts may be unknown.");
+        Add(PtNames.Attributes.Limits, "xs:string", stamp.Limits,
+            "The limits the search ran under.");
+        Add(PtNames.Attributes.NetFingerprint, "xs:string", fingerprint,
+            "A hash of the places with their markings, the transitions and the arcs with their ends and weights.");
+        Add(PtNames.Attributes.AnalysedAt, "xs:dateTime", UtcText(stamp.AnalysedAt),
+            "When the analysis ran, in UTC.");
+        Add(PtNames.Attributes.AnalysedBy, "xs:string", stamp.AnalysedBy,
+            "The tool and the analysis core that produced this result.");
+    }
+
+    private static string UtcText(DateTime value)
+    {
+        var utc = value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : value;
+        return utc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+    }
 
     /// <summary>
     /// Which of the language's attributes belong on this kind of element. A
