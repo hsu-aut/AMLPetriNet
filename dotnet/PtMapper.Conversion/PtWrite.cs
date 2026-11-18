@@ -411,6 +411,9 @@ internal static class PtWrite
             var waypoint = ie.Attribute[PtNames.Attributes.WaypointPrefix + (i + 1).ToString(CultureInfo.InvariantCulture)];
             var position = waypoint?.Attribute[PtNames.Attributes.Position];
             if (position == null) return false;
+            // The type paths too: a waypoint that carries the wrong library alias is repaired by writing it again.
+            if (waypoint!.RefAttributeType != PtDiPaths.Waypoint(ie)) return false;
+            if (position.RefAttributeType != PtDiPaths.Point(ie)) return false;
             if (position.Attribute[PtNames.Attributes.X]?.Value != waypoints[i].X.ToString("0.##", CultureInfo.InvariantCulture)) return false;
             if (position.Attribute[PtNames.Attributes.Y]?.Value != waypoints[i].Y.ToString("0.##", CultureInfo.InvariantCulture)) return false;
         }

@@ -24,8 +24,9 @@ before anything is shown to a user.
 
 ## 2. The rules
 
-Only ordinary nets take part: every arc weight is 1, no place or transition is touched by an
-arc with another weight. Anything else is left alone. Names follow Murata, "Petri nets:
+Only ordinary nets take part: every arc weight is 1, and no place and transition are joined by
+more than one arc (the net model adds such arcs up to a weight of 2, and ELP would then be wrong:
+p with one token, t, arcs p to t twice and t to p). Anything else is left alone. Names follow Murata, "Petri nets:
 properties, analysis and applications" (Proc. IEEE 1989), section on reduction; the exact
 side conditions are written out here because the code must implement these and not a memory
 of the paper.
@@ -49,10 +50,15 @@ added.
 Rules that are left out on purpose: elimination of self-loop transitions (it removes a
 transition whose own liveness is then unanswerable), and every rule for weighted arcs.
 
-Two side conditions were found by the differential test of section 4 and are not in the
-literature form quoted above: without a consumer for p2, FSP hides that t dies out (a net with a
-sink at the end and an independent live part would look live); without an input for t1, FST hides
-that a source transition fills p without end. Both are counterexamples from generated nets.
+Two side conditions were found by the differential test of section 4 and are not in
+Murata's informal figures (the agglomerations of Berthelot name divergence freeness, which a source
+transition breaks): without a consumer for p2, FSP can hide that t dies out for good (p1 without a
+producer, p2 without a consumer, and an independent live part of the net would then make the
+reduced net look live); without an input for t1, FST hides that a source transition fills p without
+end, and boundedness is lost. A review confirmed both with minimal counterexamples, and found FPP,
+FPT and ELP correct. The consumer condition of FSP is stricter than needed (it is enough that p1
+has a producer or p2 has a consumer); it stays, because a stricter rule costs little.
+ELP also removes a place without any arc, whatever its marking.
 
 ## 3. Where it plugs in
 
@@ -60,7 +66,9 @@ that a source transition fills p without end. Both are counterexamples from gene
   The worker imports it, so `workerSource.js` is rebuilt.
 - `analyse.js`: only when the search of the net as drawn stops at its limit (`complete` is
   false because of markings or time), the reduced net is searched with the same limits. If
-  that search is complete, `bounded` and `live` are taken from it, `bound` stays null, and
+  that search is complete, `bounded` and `live` fill the verdicts that are still null (an unbounded place or a
+  deadlock the partial search of the net as drawn already found stays, and a disagreement is a bug of a rule),
+  `bound` stays null, and
   `proof` names the rules ("reduction: FSP x3, FPP x1"). Soundness of a workflow net is
   decided on the closed net the same way.
 - Findings about single elements (deadlock markings, paths, PT12 to PT21) still come from
