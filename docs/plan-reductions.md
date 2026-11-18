@@ -32,8 +32,8 @@ of the paper.
 
 | Rule | Condition | Replacement |
 |---|---|---|
-| FSP, fuse series places | transition t with preset {p1}, postset {p2}; p1 has postset {t}; p2 has preset {t}; p1 and p2 differ | one place p with M0(p) = M0(p1) + M0(p2), preset of p1, postset of p2; t removed |
-| FST, fuse series transitions | place p with preset {t1}, postset {t2}; t1 has postset {p}; t2 has preset {p}; t1 and t2 differ; M0(p) = 0 | one transition t with preset of t1 and postset of t2; p removed |
+| FSP, fuse series places | transition t with preset {p1}, postset {p2}; p1 has postset {t}; p2 has preset {t} and at least one consumer; p1 and p2 differ | one place p with M0(p) = M0(p1) + M0(p2), preset of p1, postset of p2; t removed |
+| FST, fuse series transitions | place p with preset {t1}, postset {t2}; t1 has postset {p} and at least one input; t2 has preset {p}; t1 and t2 differ; M0(p) = 0 | one transition t with preset of t1 and postset of t2; p removed |
 | FPP, fuse parallel places | places p1, p2 with equal presets, equal postsets, M0(p1) = M0(p2) | p2 removed |
 | FPT, fuse parallel transitions | transitions t1, t2 with equal presets and equal postsets | t2 removed |
 | ELP, eliminate self-loop place | place p whose every arc is a loop (preset = postset), M0(p) >= 1 | p removed |
@@ -48,6 +48,11 @@ added.
 
 Rules that are left out on purpose: elimination of self-loop transitions (it removes a
 transition whose own liveness is then unanswerable), and every rule for weighted arcs.
+
+Two side conditions were found by the differential test of section 4 and are not in the
+literature form quoted above: without a consumer for p2, FSP hides that t dies out (a net with a
+sink at the end and an independent live part would look live); without an input for t1, FST hides
+that a source transition fills p without end. Both are counterexamples from generated nets.
 
 ## 3. Where it plugs in
 
