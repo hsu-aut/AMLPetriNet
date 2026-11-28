@@ -76,6 +76,13 @@ include it. `npm ci` in `web` installs PetriNet.js from its tag on GitHub. The p
 - **Simulate** fires the net on the canvas: enabled transitions are marked, a
   click fires one, and the run can be stepped back or played. The document is
   not touched by a run; the marking it holds is the one the user typed.
+- **Follow Plant** runs the net along the plant: a value of the document bound to a
+  transition (kept live by an OPC UA plugin such as AMLOpcUa) fires it when it comes,
+  a switch turning true or a counter stepping up. A signal the net does not allow is a
+  deviation, marked red and listed under the canvas with the place that lacked tokens;
+  the list can be saved as CSV. **Bind Signal...** links the selected transition to a
+  value (one undo step). The document is not changed by following. See
+  [docs/follow-plant.md](docs/follow-plant.md).
 - **Analyse** lists what the net does: how many tokens a place can hold,
   transitions that can never fire, deadlocks, liveness, invariants, siphons and
   traps. A finding leads to the element it is about, rings the set of elements

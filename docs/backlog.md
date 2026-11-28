@@ -141,6 +141,33 @@ Nothing: the three plans are built (blocks H, I, J).
 - Example nets as a library (idea 4): `plan-example-nets.md` (decided). The nets need to be
   looked at by the author once (layout, sources).
 
+## Changes from other work
+
+Read this before continuing here: work driven from another repository changed this one.
+
+### 2026-11-28: following the plant (AMLOpcUa idea programme, idea 21)
+
+- **Why:** the net shows and checks what the plant does. AMLOpcUa (another editor plugin)
+  keeps values bound to OPC UA nodes live in the document; a value bound to a transition fires
+  it in a run, and a step the net does not allow is a deviation. The plugins share no code and
+  no channel, only the document (shown in the real editor 6.4.3.8 for the AML 3D Viewer first).
+- **Branch:** `feature/follow-plant` on `feature/examples-web` (1b75c6c), local, not pushed,
+  not merged. PetriNet.js is unchanged (its simulation has `fire`, `markingOf`).
+- **What changed:**
+  - plugin: `Follow/` (`SignalBindings`, `SignalEdges`, `PlantFollower`, and `ValueWatch`,
+    taken as source from the AML 3D Viewer with its tests), `PetriNetPlugin.Follow.cs`
+    (Net menu Follow Plant, Bind Signal..., Remove Signal Binding; the Plant list under the
+    canvas, Save events...), hooks in `PetriNetPlugin.xaml(.cs)`;
+  - bridge: messages `plantEvent` (host to page) and `followed` (page to host), in
+    `Bridge/BridgeMessage.cs`, `Bridge/PtWebView.cs`, `web/src/bridge.js`, `web/src/follow.js`;
+    a refused transition gets the canvas marker `ptn-deviation` (style in `web/index.html`);
+  - tests: `FollowPlantTests.cs`, `PlantFollowerTests.cs`, `ValueWatchTests.cs`,
+    `BridgeMessageTests.cs`, `web/src/follow.test.js`, checks in `web/tools/verify-bridge.mjs`;
+  - docs: [follow-plant.md](follow-plant.md), README.
+- **Writes into documents:** only Bind Signal / Remove Signal Binding (a SignalInterface on the
+  transition and the value, an InternalLink in the net element). The mapper ignores these links.
+- **Ledger with the review and its fixes:** `AML/_werkbank-amlopcua/petri-follow/ledger.md`.
+
 ## Ideas
 
 See `ideas.md`. Items 5, 6, 7, 11 and 12 are not planned.
