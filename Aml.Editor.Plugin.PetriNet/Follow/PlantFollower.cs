@@ -1,0 +1,98 @@
+// Following the plant, without the window: from the values of the document (ValueWatch) to the
+// signals the page fires (SignalBindings, SignalEdges), and the list of what the run made of
+// them. The plugin shows the list under the canvas and saves it as a table.
+
+using System.Globalization;
+using System.Text;
+using Aml.Editor.Plugin.PetriNet.Bridge;
+using Aml.Engine.CAEX;
+
+namespace Aml.Editor.Plugin.PetriNet.Follow;
+
+/// <summary>A signal for the page: the transition (PNML id), how often it came, the value's name.</summary>
+public sealed record PlantSignal(string Transition, int Count, string Signal);
+
+/// <summary>One line of the list: when, which transition, which signal, what happened, whether the net disagreed.</summary>
+public sealed record PlantEventRow(DateTime Time, string Transition, string Signal, string Result, bool Deviation);
+
+public sealed class PlantFollower(Func<DateTime> now)
+{
+    private readonly SignalEdges _edges = new();
+    private readonly List<PlantEventRow> _rows = new();
+    private readonly HashSet<string> _said = new();
+    private Dictionary<string, string> _names = new();
+
+    public SignalBindingList Bindings { get; private set; } = new([], []);
+    public int Steps { get; private set; }
+    public int Deviations { get; private set; }
+    public IReadOnlyList<PlantEventRow> Rows => _rows;
+
+    public string Status =>
+        $"Following the plant: {Steps} step{(Steps == 1 ? "" : "s")}, {Deviations} deviation{(Deviations == 1 ? "" : "s")}.";
+
+    /// <summary>Starts anew on <paramref name="netIE"/>: its bindings, and the values held now as the start of every signal.</summary>
+    public SignalBindingList Start(InternalElementType netIE)
+    {
+        _edges.Clear();
+        _rows.Clear();
+        _said.Clear();
+        Steps = 0;
+        Deviations = 0;
+        Bindings = SignalBindings.Of(netIE);
+        _names = Bindings.Bindings.GroupBy(b => b.TransitionId).ToDictionary(g => g.Key, g => g.First().TransitionName);
+        foreach (var value in Bindings.Bindings.Select(b => b.Value).DistinctBy(v => v.ID))
+            _edges.Take(value.ID ?? "", value.Attribute["Value"]?.Value);
+        return Bindings;
+    }
+
+    /// <summary>The signals that came with these changes of the document.</summary>
+    public IReadOnlyList<PlantSignal> Take(IEnumerable<ValueChange> changes)
+    {
+        var signals = new List<PlantSignal>();
+        var byValue = Bindings.ByValue;
+        foreach (var change in changes)
+        {
+            if (change.AttributePath != "Value" || !byValue.Contains(change.ElementId)) continue;
+            var bound = byValue[change.ElementId].ToList();
+            var step = _edges.Take(change.ElementId, change.Value);
+            var signal = bound[0].Value.Name;
+            if (step.Note != null && _said.Add(change.ElementId))
+                _rows.Add(new PlantEventRow(now(), string.Join(", ", bound.Select(b => b.TransitionName)), signal, step.Note + "; it fires nothing", false));
+            if (step.Capped)
+                _rows.Add(new PlantEventRow(now(), string.Join(", ", bound.Select(b => b.TransitionName)), signal,
+                    $"the counter jumped by more than {SignalEdges.MaxSteps}; {SignalEdges.MaxSteps} steps are fired", false));
+            if (step.Steps > 0) signals.AddRange(bound.Select(b => new PlantSignal(b.TransitionId, step.Steps, signal)));
+        }
+        return signals;
+    }
+
+    /// <summary>What the run made of a signal.</summary>
+    public void Took(PlantFollowed followed)
+    {
+        var name = _names.TryGetValue(followed.Transition, out var n) ? n : followed.Transition;
+        var signal = followed.Signal ?? "";
+        if (followed.Fired > 0)
+        {
+            Steps += followed.Fired;
+            _rows.Add(new PlantEventRow(now(), name, signal, followed.Fired == 1 ? "fired" : $"fired {followed.Fired} times", false));
+        }
+        if (followed.Refused > 0)
+        {
+            Deviations += followed.Refused;
+            var times = followed.Refused == 1 ? "" : $" ({followed.Refused} times)";
+            _rows.Add(new PlantEventRow(now(), name, signal, $"deviation{times}: the net does not allow it, {followed.Reason ?? "it cannot fire"}", true));
+        }
+    }
+
+    /// <summary>The list as a table: semicolons, invariant time.</summary>
+    public string Csv()
+    {
+        var text = new StringBuilder("Time;Transition;Signal;Result;Deviation\r\n");
+        static string Cell(string s) => s.Contains(';') || s.Contains('"') ? "\"" + s.Replace("\"", "\"\"") + "\"" : s;
+        foreach (var r in _rows)
+            text.Append(r.Time.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)).Append(';')
+                .Append(Cell(r.Transition)).Append(';').Append(Cell(r.Signal)).Append(';').Append(Cell(r.Result)).Append(';')
+                .Append(r.Deviation ? "yes" : "no").Append("\r\n");
+        return text.ToString();
+    }
+}
