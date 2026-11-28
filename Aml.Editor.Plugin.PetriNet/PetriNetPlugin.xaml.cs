@@ -154,6 +154,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         StateSpaceItem.Command = new RelayCommand<object>(_ => ShowPanel(ShowMessage.StateSpace), _ => MenuItems().CanAnalyse);
         PropertiesItem.Command = new RelayCommand<object>(_ => ShowPanel(ShowMessage.Properties), _ => MenuItems().CanAnalyse);
         WriteAnalysisItem.Command = new RelayCommand<object>(_ => ExecuteWriteAnalysis(), _ => MenuItems().CanWriteAnalysis && !_resultAsked);
+        WireFollowing();
 
         // Created here, not in Loaded: the editor can call DocumentLoaded before
         // the view is loaded, and a null bridge would drop that net on the floor
@@ -239,6 +240,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         _bridge.ExamplesReceived += OnExamples;
         _bridge.ElementSelected += OnElementSelected;
         _bridge.TransitionsFired += OnTransitionsFired;
+        _bridge.Followed += OnFollowed;
         _bridge.Ready += OnModelerReady;
     }
 
@@ -445,6 +447,13 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
 
         var wasRunning = _simulating;
         SetSimulating(active);
+        if (_following)
+        {
+            // The run is the plant's now: its end ends following, and while it goes the status line counts the plant's steps.
+            if (!active) StopFollowing(NetMenuState.SimulationStatus(wasRunning, active, problem), endRun: false);
+            else if (_follower != null) SetStatus(_follower.Status);
+            return;
+        }
         SetStatus(NetMenuState.SimulationStatus(wasRunning, active, problem));
     }
 
@@ -477,6 +486,8 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
     /// </summary>
     private void OnElementSelected(string? id)
     {
+        _canvasSelection = id;
+        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
         if (!_settings.FollowSelection || string.IsNullOrEmpty(id)) return;
 
         try
@@ -631,6 +642,12 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         {
             PluginLog.Debug("DocumentLoaded: same document, new wrapper. Keeping the current diagram.");
             _document = document;
+            if (_following)
+            {
+                // The values are watched on the document object the editor hands out now.
+                _followWatch?.Dispose();
+                _followWatch = new Follow.ValueWatch(document, OnFollowValues, a => Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, a));
+            }
             return;
         }
 
@@ -675,6 +692,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         _pendingPnml = null;
         _echoBaseline = null;
         _selectedNetIndex = 0;
+        StopFollowing(null, endRun: false);
         StopRunSilently();
         ClearFindings();
         UpdatePendingLabel();
@@ -706,6 +724,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
             return;
         }
 
+        StopFollowing(null, endRun: true);
         _document = document;
         _pendingPnml = null;
         _selectedNetIndex = 0;
@@ -895,6 +914,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
     private void NetSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_updatingNetSelector || NetSelector.SelectedItem is not NetChoice choice || _document == null) return;
+        StopFollowing("Another net is shown; stopped following the plant.", endRun: true);
 
         var current = CurrentHierarchy();
         if (current != null && Denotes(choice, current) && choice.NetIndex == _selectedNetIndex) return;

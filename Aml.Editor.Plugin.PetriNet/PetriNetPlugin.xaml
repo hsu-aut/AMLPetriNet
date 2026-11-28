@@ -26,6 +26,8 @@
                          height, so this one is sized in pixels and collapses to
                          zero while the panel is hidden. -->
                     <RowDefinition Height="0" x:Name="FindingsRow"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="0" x:Name="PlantRow"/>
                 </Grid.RowDefinitions>
 
                 <!-- The same toolbar the FPD plugin shows per hierarchy: glyphs in
@@ -89,6 +91,15 @@
                                 <MenuItem x:Name="SimulateItem"
                                           Header="Simulate"
                                           ToolTip="Fire the net on the canvas. A run never changes the document."/>
+                                <MenuItem x:Name="FollowPlantItem"
+                                          Header="Follow Plant"
+                                          ToolTip="Run the net along the plant: a signal of the document (a value bound to a transition, kept live by an OPC UA plugin) fires its transition. A signal the net does not allow is a deviation, marked red and listed. The document is not changed."/>
+                                <MenuItem x:Name="BindSignalItem"
+                                          Header="Bind Signal..."
+                                          ToolTip="Let the transition selected on the canvas follow a value of the document: a SignalInterface on each and an InternalLink between them. One step of the editor's undo."/>
+                                <MenuItem x:Name="UnbindSignalItem"
+                                          Header="Remove Signal Binding"
+                                          ToolTip="Take the binding of the transition selected on the canvas away. One step of the editor's undo."/>
                                 <MenuItem x:Name="AnalyseItem"
                                           Header="Analyse"
                                           ToolTip="Check boundedness, deadlocks and invariants of the net and open the list on the canvas."/>
@@ -219,6 +230,62 @@
                             <DataGridTextColumn Header="Element" Binding="{Binding Element}" Width="130"/>
                             <DataGridTextColumn Header="Message" Binding="{Binding Message}" Width="*"/>
                         </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+
+                <GridSplitter x:Name="PlantSplitter"
+                              Grid.Row="4"
+                              Height="4"
+                              HorizontalAlignment="Stretch"
+                              VerticalAlignment="Center"
+                              Background="#DDD"
+                              Visibility="Collapsed"/>
+
+                <!-- Following the plant: what each signal did to the run. -->
+                <Grid Grid.Row="5" x:Name="PlantPanel" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="6,2">
+                        <TextBlock x:Name="PlantSummary" Text="" VerticalAlignment="Center" FontSize="11"/>
+                        <Button x:Name="SavePlantEventsButton"
+                                Content="Save events..."
+                                Padding="6,1"
+                                Margin="12,0,0,0"
+                                FontSize="11"
+                                ToolTip="Write the list to a CSV file (semicolons)."
+                                Click="SavePlantEventsButton_Click"/>
+                        <Button x:Name="ClosePlantButton"
+                                Content="Hide"
+                                Padding="6,1"
+                                Margin="6,0,0,0"
+                                FontSize="11"
+                                Click="ClosePlantButton_Click"/>
+                    </StackPanel>
+                    <DataGrid Grid.Row="1"
+                              x:Name="PlantGrid"
+                              AutoGenerateColumns="False"
+                              IsReadOnly="True"
+                              HeadersVisibility="Column"
+                              GridLinesVisibility="Horizontal"
+                              FontSize="11"
+                              SelectionMode="Single">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Time" Binding="{Binding Time, StringFormat=HH:mm:ss}" Width="60"/>
+                            <DataGridTextColumn Header="Transition" Binding="{Binding Transition}" Width="110"/>
+                            <DataGridTextColumn Header="Signal" Binding="{Binding Signal}" Width="110"/>
+                            <DataGridTextColumn Header="Result" Binding="{Binding Result}" Width="*"/>
+                        </DataGrid.Columns>
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Deviation}" Value="True">
+                                        <Setter Property="Foreground" Value="#C0201C"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
                     </DataGrid>
                 </Grid>
             </Grid>
