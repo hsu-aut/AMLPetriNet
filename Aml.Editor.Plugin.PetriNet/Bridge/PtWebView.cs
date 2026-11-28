@@ -87,6 +87,9 @@ public sealed class PtWebView : IDisposable
     /// <summary>The transitions that just fired, while a simulation is running.</summary>
     public event Action<string[]>? TransitionsFired;
 
+    /// <summary>What the run made of a signal of the plant (answer to <see cref="SendPlantEvent"/>).</summary>
+    public event Action<PlantFollowed>? Followed;
+
     public PtWebView(WebView2 view) => _view = view;
 
     public bool IsReady => _ready;
@@ -324,6 +327,14 @@ public sealed class PtWebView : IDisposable
         return true;
     }
 
+    /// <summary>A signal of the plant for a transition of the net, while following. Not buffered: a signal is of its moment.</summary>
+    public bool SendPlantEvent(string transition, int count, string signal)
+    {
+        if (!IsReady || _disposed || _view.CoreWebView2 == null) return false;
+        Post(PlantEventMessage.Create(transition, count, signal));
+        return true;
+    }
+
     /// <summary>Ask the page to analyse the net and open the list. Not buffered.</summary>
     public bool Analyse()
     {
@@ -428,6 +439,10 @@ public sealed class PtWebView : IDisposable
 
             case JsMessageType.Fired:
                 TransitionsFired?.Invoke(message.Ids ?? Array.Empty<string>());
+                break;
+
+            case JsMessageType.Followed:
+                Followed?.Invoke(new PlantFollowed(message.Transition ?? "", message.Signal, message.Fired ?? 0, message.Refused ?? 0, message.Reason));
                 break;
 
             default:

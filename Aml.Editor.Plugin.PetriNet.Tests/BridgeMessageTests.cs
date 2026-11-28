@@ -196,4 +196,22 @@ public class BridgeMessageTests
         Assert.Equal(JsonValueKind.Array, wire.GetProperty("findings").ValueKind);
         Assert.Equal(0, wire.GetProperty("findings").GetArrayLength());
     }
+
+    // Following the plant (idea 21 of the AMLOpcUa programme).
+    [Fact]
+    public void ASignalOfThePlantIsSentAsThePageReadsIt()
+    {
+        var json = JsonSerializer.Serialize(PlantEventMessage.Create("t_inspect", 3, "PartPresent"));
+
+        Assert.Equal("""{"type":"plantEvent","transition":"t_inspect","count":3,"signal":"PartPresent"}""", json);
+    }
+
+    [Fact]
+    public void WhatTheRunMadeOfASignalIsUnderstood()
+    {
+        var message = Read("""{"type":"followed","transition":"t_approve","signal":"ResultOK","fired":0,"refused":1,"reason":"Result OK has 0 of 1"}""");
+
+        Assert.Equal(JsMessageType.Followed, message.Type);
+        Assert.Equal(("t_approve", "ResultOK", 0, 1, "Result OK has 0 of 1"), (message.Transition, message.Signal, message.Fired, message.Refused, message.Reason));
+    }
 }

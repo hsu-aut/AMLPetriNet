@@ -52,6 +52,13 @@ public class JsToHostMessage
 
     /// <summary>True for the answer to an analysis asked for with a summary, whether it brought one or not.</summary>
     [JsonPropertyName("forResult")] public bool? ForResult { get; set; }
+
+    // "followed": what the run made of a signal of the plant.
+    [JsonPropertyName("transition")] public string? Transition { get; set; }
+    [JsonPropertyName("signal")] public string? Signal { get; set; }
+    [JsonPropertyName("fired")] public int? Fired { get; set; }
+    [JsonPropertyName("refused")] public int? Refused { get; set; }
+    [JsonPropertyName("reason")] public string? Reason { get; set; }
 }
 
 /// <summary>One of the classic nets the page offers: what to show in a menu, and the PNML to import.</summary>
@@ -80,6 +87,7 @@ public static class JsMessageType
     public const string Fired = "fired";
     public const string Analysed = "analysed";
     public const string Examples = "examples";
+    public const string Followed = "followed";
 
     // host -> modeler
     public const string ImportPnml = "importPNML";
@@ -92,7 +100,21 @@ public static class JsMessageType
     public const string Simulate = "simulate";
     public const string Analyse = "analyse";
     public const string Show = "show";
+    public const string PlantEvent = "plantEvent";
 }
+
+/// <summary>
+/// Following the plant: a signal bound to a transition came <c>count</c> times. The page fires the
+/// transition in the run as often as the net allows and answers with one "followed".
+/// </summary>
+public static class PlantEventMessage
+{
+    public static object Create(string transition, int count, string signal) =>
+        new { type = JsMessageType.PlantEvent, transition, count, signal };
+}
+
+/// <summary>What the run made of a signal: fired how often, refused how often, and why (input places that lacked tokens).</summary>
+public sealed record PlantFollowed(string Transition, string? Signal, int Fired, int Refused, string? Reason);
 
 /// <summary>
 /// One finding of the plugin's own check, as the page lists it. Kept apart from
