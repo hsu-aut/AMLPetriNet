@@ -27,6 +27,12 @@
  *   { type: 'show', what }         open a panel on the canvas: 'stateSpace' or 'properties'
  *   { type: 'analyse', summary? }  analyse the net and open the list on the
  *                                  canvas; answered by 'analysed'
+ *   { type: 'plantEvent', transition, count, signal }
+ *                                  following the plant: a signal bound to the
+ *                                  transition (PNML id) came count times (1 to
+ *                                  50); the run fires it as often as the net
+ *                                  allows, a refusal marks it red for a moment.
+ *                                  Always answered by one 'followed'
  *
  * Page -> host:
  *   { type: 'ready', url }
@@ -52,12 +58,17 @@
  *                                  and count says how many were
  *   { type: 'fired', ids }        the transitions that just fired, while a run
  *                                  is going
+ *   { type: 'followed', transition, signal, fired, refused, reason }
+ *                                  answer to 'plantEvent': how often it fired,
+ *                                  how often the net refused it, and why (the
+ *                                  input places that lacked tokens), else null
  *   { type: 'log', level, message }
  *   { type: 'error', message }
  */
 
 import { examples } from 'petrinetjs/examples.js';
 import { analysedOf, hostFindingsOf, selectionOf } from './hostMessages.js';
+import { DEVIATION_CLASS, DEVIATION_MS, followSignal } from './follow.js';
 import { exportSvg } from './svg.js';
 
 const CHANGE_DEBOUNCE_MS = 300;
@@ -248,6 +259,29 @@ export function connectBridge(modeler) {
     }
   };
 
+  // A transition the plant fired while the net did not allow it: red for a moment.
+  const deviationTimers = new Map();
+  const markDeviation = (id) => {
+    clearTimeout(deviationTimers.get(id));
+    canvas.addMarker(id, DEVIATION_CLASS);
+    deviationTimers.set(id, setTimeout(() => {
+      deviationTimers.delete(id);
+      if (elementRegistry.get(id)) canvas.removeMarker(id, DEVIATION_CLASS);
+    }, DEVIATION_MS));
+  };
+
+  /** A signal of the plant for a transition; answered once with what the run made of it. */
+  const plantEvent = (msg) => {
+    const transition = typeof msg.transition === 'string' ? msg.transition : '';
+    const count = Number.isInteger(msg.count) && msg.count > 0 ? Math.min(msg.count, 50) : 1;
+    const signal = typeof msg.signal === 'string' ? msg.signal : null;
+    const result = simulating
+      ? followSignal(modeler.get('simulation'), elementRegistry, transition, count)
+      : { fired: 0, refused: count, reason: 'the net is not running' };
+    if (simulating && result.refused > 0 && elementRegistry.get(transition)) markDeviation(transition);
+    post({ type: 'followed', transition, signal, ...result });
+  };
+
   const analyse = async (withSummary = false) => {
     const findings = modeler.get('findings');
     // The list is open before the answer is there, so that it can say it is working. The
@@ -292,6 +326,9 @@ export function connectBridge(modeler) {
       } else if (msg.type === 'simulate') {
         await importQueue;
         simulate(msg.active);
+      } else if (msg.type === 'plantEvent') {
+        await importQueue;
+        plantEvent(msg);
       } else if (msg.type === 'show') {
         await importQueue;
         // The panels the canvas has, opened as its own buttons do. A name the page does not know is ignored.

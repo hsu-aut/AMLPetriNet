@@ -545,6 +545,35 @@ await waitFor('tex');
 const tex = (await messagesOfType('tex'))[0];
 check(typeof tex.tex === 'string' && tex.tex.includes('tikzpicture') && tex.tex.includes('\\node['), 'requestTex answers with a TikZ picture');
 
+// Following the plant (idea 21): a signal the host saw fires its transition in the run, or is
+// refused with the reason and marked red for a moment.
+await clearMessages();
+await page.evaluate((pnml) => window.__hostSend({ type: 'importPNML', pnml }), samplePnml);
+await waitFor('imported');
+await clearMessages();
+await page.evaluate(() => window.__hostSend({ type: 'plantEvent', transition: 't_inspect', count: 1, signal: 'PartPresent' }));
+await waitFor('followed');
+const notRunning = (await messagesOfType('followed'))[0];
+check(notRunning.fired === 0 && notRunning.reason === 'the net is not running', 'a signal while the net does not run fires nothing and says so');
+await clearMessages();
+await page.evaluate(() => window.__hostSend({ type: 'simulate', active: true }));
+await waitFor('simulation');
+await page.evaluate(() => window.__hostSend({ type: 'plantEvent', transition: 't_approve', count: 1, signal: 'ResultOK' }));
+await waitFor('followed');
+const plantRefused = (await messagesOfType('followed'))[0];
+check(plantRefused.transition === 't_approve' && plantRefused.fired === 0 && plantRefused.refused === 1 && /Result OK has 0 of 1/.test(plantRefused.reason ?? ''),
+  `a signal the net does not allow is refused with the reason (${plantRefused.reason})`);
+check(await page.evaluate(() => !!document.querySelector('[data-element-id="t_approve"].ptn-deviation')), 'the refused transition is marked red');
+await clearMessages();
+await page.evaluate(() => window.__hostSend({ type: 'plantEvent', transition: 't_inspect', count: 1, signal: 'PartPresent' }));
+await waitFor('followed');
+const plantFired = (await messagesOfType('followed'))[0];
+check(plantFired.fired === 1 && plantFired.refused === 0 && plantFired.signal === 'PartPresent', 'a signal the net allows fires its transition');
+check(await page.evaluate(() => window.ptn.get('simulation').steps.length) === 1, 'the run took the step');
+check((await messagesOfType('changed')).length === 0, 'following the plant writes nothing');
+await page.evaluate(() => window.__hostSend({ type: 'simulate', active: false }));
+await waitFor('simulation');
+
 await browser.close();
 server.close();
 
