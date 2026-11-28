@@ -20,7 +20,8 @@
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
+                    <!-- Twice the share of the Plant list, so the list never squeezes the canvas away in a small pane. -->
+                    <RowDefinition Height="2*" MinHeight="120"/>
                     <RowDefinition Height="Auto"/>
                     <!-- A GridSplitter can only resize a row with a concrete
                          height, so this one is sized in pixels and collapses to

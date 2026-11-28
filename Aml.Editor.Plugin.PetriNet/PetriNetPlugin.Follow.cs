@@ -178,7 +178,8 @@ public partial class PetriNetPlugin
     {
         PlantPanel.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         PlantSplitter.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-        PlantRow.Height = new GridLength(visible ? 160 : 0);
+        // A share of the height, not pixels: in a small pane a fixed height left the canvas no room (editor run 2026-11-28).
+        PlantRow.Height = visible ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
     }
 
     private void ClosePlantButton_Click(object sender, RoutedEventArgs e) => SetPlantPanel(false);
