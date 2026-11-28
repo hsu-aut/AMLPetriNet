@@ -9,6 +9,7 @@ namespace Aml.Editor.Plugin.PetriNet.Tests;
 /// or another plugin such as AMLOpcUa, changes them. Many changes at once come as one batch,
 /// the newest value per attribute.
 /// </summary>
+[Collection("Engine")]
 public class ValueWatchTests
 {
     private static (CAEXDocument Doc, InternalElementType Arm) Plant()

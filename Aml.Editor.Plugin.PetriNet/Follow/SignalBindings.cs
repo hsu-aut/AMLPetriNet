@@ -4,7 +4,10 @@
 // binds to an OPC UA node and keeps live)
 //  - by a link: an InternalLink between a SignalInterface on the transition and a SignalInterface
 //    on the value's element. Written by Bind into the net's element; the mapper reads only the
-//    links of arc interfaces, so it passes this one by, and an Update keeps it;
+//    links of arc interfaces, so it passes this one by, and an Update keeps it. Bind and Unbind
+//    touch only the interfaces they write themselves, named "FollowSignal"; links and interfaces
+//    others made stay as they are (a link of others between SignalInterfaces is read as a binding
+//    all the same);
 //  - else by its name: the one element with a Value of the transition's name outside the nets.
 //    Two or more of that name: none, and a problem says so.
 // The same pattern the AML 3D Viewer uses for joints (its docs/live-values.md).
@@ -27,7 +30,8 @@ public sealed record SignalBindingList(IReadOnlyList<SignalBinding> Bindings, IR
 public static class SignalBindings
 {
     public const string SignalClass = "AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Communication/SignalInterface";
-    private const string InterfaceName = "Signal";
+    /// <summary>The name of the interfaces Bind writes, and the only ones Bind and Unbind remove.</summary>
+    public const string InterfaceName = "FollowSignal";
 
     private static bool IsSignal(ExternalInterfaceType i) =>
         (i.RefBaseClassPath ?? "").Split('/').LastOrDefault()?.Trim('[', ']') == "SignalInterface";
@@ -73,6 +77,7 @@ public static class SignalBindings
     /// <summary>Lets <paramref name="transition"/> follow <paramref name="value"/>: a SignalInterface on each, an InternalLink in the net between them.</summary>
     public static void Bind(InternalElementType transition, InternalElementType value)
     {
+        // Only the binding written before goes; what others linked to the transition stays.
         Unbind(transition);
         var from = Signal(transition);
         var to = Signal(value);
@@ -83,37 +88,56 @@ public static class SignalBindings
         link.RefPartnerSideB = to.ID;
     }
 
-    /// <summary>Takes the transition's binding away, with the interfaces it added; false when it had none.</summary>
+    /// <summary>
+    /// Takes away the binding Bind wrote: the links of the transition's "FollowSignal" interface, that
+    /// interface, and the value's "FollowSignal" interface when nothing else is linked to it. False when
+    /// the transition had none.
+    /// </summary>
     public static bool Unbind(InternalElementType transition)
     {
         if (transition.CAEXDocument is not { } doc) return false;
-        var mine = transition.ExternalInterface.Where(IsSignal).ToList();
+        var mine = transition.ExternalInterface.Where(IsOwn).ToList();
         if (mine.Count == 0) return false;
         var ids = mine.Select(i => i.ID).Where(id => !string.IsNullOrEmpty(id)).ToHashSet();
-        var removed = false;
         foreach (var link in AllLinks(doc).ToList())
         {
             var a = Partner(doc, link.RefPartnerSideA);
             var b = Partner(doc, link.RefPartnerSideB);
             var other = a != null && ids.Contains(a.ID) ? b : b != null && ids.Contains(b.ID) ? a : null;
-            if (other == null && !(a != null && ids.Contains(a.ID)) && !(b != null && ids.Contains(b.ID))) continue;
+            if (!(a != null && ids.Contains(a.ID)) && !(b != null && ids.Contains(b.ID))) continue;
             link.Remove();
-            removed = true;
-            // The value's interface goes too when nothing else is linked to it.
-            if (other != null && IsSignal(other) && !AllLinks(doc).Any(l => Names(doc, l, other.ID))) other.Remove();
+            if (other != null && IsOwn(other) && !AllLinks(doc).Any(l => Names(doc, l, other.ID))) other.Remove();
         }
-        foreach (var i in mine.Where(i => !AllLinks(doc).Any(l => Names(doc, l, i.ID)))) i.Remove();
-        return removed;
+        foreach (var i in mine) i.Remove();
+        return true;
     }
+
+    /// <summary>Whether the transition carries a binding written by Bind.</summary>
+    public static bool HasOwnBinding(InternalElementType transition) => transition.ExternalInterface.Any(IsOwn);
+
+    private static bool IsOwn(ExternalInterfaceType i) => i.Name == InterfaceName && IsSignal(i);
 
     private static ExternalInterfaceType Signal(InternalElementType owner)
     {
-        var existing = owner.ExternalInterface.FirstOrDefault(IsSignal);
+        var existing = owner.ExternalInterface.FirstOrDefault(IsOwn);
         if (existing != null) return existing;
         var created = owner.ExternalInterface.Append(InterfaceName);
-        created.RefBaseClassPath = SignalClass;
+        created.RefBaseClassPath = ClassPath(owner.CAEXDocument);
         if (string.IsNullOrEmpty(created.ID)) created.ID = Guid.NewGuid().ToString();
         return created;
+    }
+
+    /// <summary>
+    /// The SignalInterface class as the document can resolve it: by its path when the document holds
+    /// the AutomationMLInterfaceClassLib itself, else through the alias of the base libraries it references.
+    /// </summary>
+    private static string ClassPath(CAEXDocument? doc)
+    {
+        if (doc == null || doc.CAEXFile.InterfaceClassLib.Any(l => l.Name == "AutomationMLInterfaceClassLib")) return SignalClass;
+        var reference = doc.CAEXFile.ExternalReference.FirstOrDefault(r =>
+            (r.Path ?? "").Contains("AutomationML_Base_Libraries", StringComparison.OrdinalIgnoreCase)
+            || (r.Path ?? "").Contains("AutomationMLInterfaceClassLib", StringComparison.OrdinalIgnoreCase));
+        return reference?.Alias is { Length: > 0 } alias ? $"{alias}@{SignalClass}" : SignalClass;
     }
 
     /// <summary>The value each transition of the net is linked to, by the transition's XML node.</summary>
@@ -150,7 +174,10 @@ public static class SignalBindings
         if (doc.FindByID(side, true, null) is ExternalInterfaceType byId) return byId;
         var colon = side.LastIndexOf(':');
         if (colon <= 0) return null;
-        var owner = doc.FindByID(side[..colon].Trim('[', ']', '{', '}'), true, null) as InternalElementType;
+        // An ID may carry braces of its own ({guid}); the bracketed form [ID]:[Name] wraps it once more.
+        var raw = side[..colon];
+        var owner = (doc.FindByID(raw, true, null) ?? doc.FindByID(raw.Trim('[', ']'), true, null)
+            ?? doc.FindByID(raw.Trim('[', ']', '{', '}'), true, null)) as InternalElementType;
         return owner?.ExternalInterface.FirstOrDefault(i => i.Name == side[(colon + 1)..].Trim('[', ']'));
     }
 }

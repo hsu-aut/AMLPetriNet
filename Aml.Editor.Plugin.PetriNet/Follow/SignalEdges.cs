@@ -31,7 +31,8 @@ public sealed class SignalEdges
 
     private static (long? Number, string? Note) Read(string? value)
     {
-        if (value == null) return (null, null);
+        // An emptied value is none: it starts the signal anew, as a removed one does.
+        if (string.IsNullOrWhiteSpace(value)) return (null, null);
         var text = value.Trim();
         if (text.Equals("true", StringComparison.OrdinalIgnoreCase)) return (1, null);
         if (text.Equals("false", StringComparison.OrdinalIgnoreCase)) return (0, null);

@@ -59,6 +59,9 @@ public class JsToHostMessage
     [JsonPropertyName("fired")] public int? Fired { get; set; }
     [JsonPropertyName("refused")] public int? Refused { get; set; }
     [JsonPropertyName("reason")] public string? Reason { get; set; }
+    [JsonPropertyName("notRunning")] public bool? NotRunning { get; set; }
+    [JsonPropertyName("session")] public int? Session { get; set; }
+    [JsonPropertyName("restart")] public bool? Restart { get; set; }
 }
 
 /// <summary>One of the classic nets the page offers: what to show in a menu, and the PNML to import.</summary>
@@ -109,12 +112,19 @@ public static class JsMessageType
 /// </summary>
 public static class PlantEventMessage
 {
-    public static object Create(string transition, int count, string signal) =>
-        new { type = JsMessageType.PlantEvent, transition, count, signal };
+    public static object Create(string transition, int count, string signal, int session = 0) =>
+        new { type = JsMessageType.PlantEvent, transition, count, signal, session };
 }
 
 /// <summary>What the run made of a signal: fired how often, refused how often, and why (input places that lacked tokens).</summary>
-public sealed record PlantFollowed(string Transition, string? Signal, int Fired, int Refused, string? Reason);
+public sealed record PlantFollowed(string Transition, string? Signal, int Fired, int Refused, string? Reason)
+{
+    /// <summary>The page had no run to fire it in (it was reloaded, say): no deviation of the plant.</summary>
+    public bool NotRunning { get; init; }
+
+    /// <summary>The following session the signal was sent in, so that a late answer is not counted in the next one.</summary>
+    public int Session { get; init; }
+}
 
 /// <summary>
 /// One finding of the plugin's own check, as the page lists it. Kept apart from
@@ -155,6 +165,9 @@ public static class HostFindingsMessage
 public static class SimulateMessage
 {
     public static object Create(bool active) => new { type = JsMessageType.Simulate, active };
+
+    /// <summary>Starts a run at the initial marking, also when one is going: following the plant starts there.</summary>
+    public static object Restart() => new { type = JsMessageType.Simulate, active = true, restart = true };
 }
 
 /// <summary>Opens a panel on the canvas, as its own button there does.</summary>

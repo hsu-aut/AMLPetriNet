@@ -20,14 +20,16 @@
  *                                  with its own findings. They stay until the
  *                                  host sends the list again, an empty one
  *                                  clears them
- *   { type: 'simulate', active }   start (true) or end (false) a run, as the
+ *   { type: 'simulate', active, restart? }
+ *                                  start (true) or end (false) a run, as the
  *                                  Simulate button does; the canvas takes the
- *                                  keyboard focus. Always answered by one
- *                                  'simulation' message
+ *                                  keyboard focus. With restart, a run going
+ *                                  starts anew at the initial marking.
+ *                                  Always answered by one 'simulation' message
  *   { type: 'show', what }         open a panel on the canvas: 'stateSpace' or 'properties'
  *   { type: 'analyse', summary? }  analyse the net and open the list on the
  *                                  canvas; answered by 'analysed'
- *   { type: 'plantEvent', transition, count, signal }
+ *   { type: 'plantEvent', transition, count, signal, session? }
  *                                  following the plant: a signal bound to the
  *                                  transition (PNML id) came count times (1 to
  *                                  50); the run fires it as often as the net
@@ -58,10 +60,12 @@
  *                                  and count says how many were
  *   { type: 'fired', ids }        the transitions that just fired, while a run
  *                                  is going
- *   { type: 'followed', transition, signal, fired, refused, reason }
+ *   { type: 'followed', transition, signal, session, fired, refused, reason, notRunning }
  *                                  answer to 'plantEvent': how often it fired,
  *                                  how often the net refused it, and why (the
- *                                  input places that lacked tokens), else null
+ *                                  input places that lacked tokens), else null;
+ *                                  notRunning when there was no run to fire in
+ *                                  (no deviation of the plant)
  *   { type: 'log', level, message }
  *   { type: 'error', message }
  */
@@ -238,12 +242,13 @@ export function connectBridge(modeler) {
   });
 
   /** Starts or ends a run for the host, and always answers exactly once. */
-  const simulate = (active) => {
+  const simulate = (active, restart = false) => {
     const simulation = modeler.get('simulation');
     const was = simulating;
     simulationProblem = null;
 
-    if (active === true && !simulating) simulation.start();
+    if (active === true && simulating && restart) simulation.reset();
+    else if (active === true && !simulating) simulation.start();
     else if (active === false && simulating) simulation.stop();
 
     // A change was answered by the listener above. Anything else (a start the
@@ -275,11 +280,12 @@ export function connectBridge(modeler) {
     const transition = typeof msg.transition === 'string' ? msg.transition : '';
     const count = Number.isInteger(msg.count) && msg.count > 0 ? Math.min(msg.count, 50) : 1;
     const signal = typeof msg.signal === 'string' ? msg.signal : null;
+    const session = Number.isInteger(msg.session) ? msg.session : 0;
     const result = simulating
-      ? followSignal(modeler.get('simulation'), elementRegistry, transition, count)
-      : { fired: 0, refused: count, reason: 'the net is not running' };
-    if (simulating && result.refused > 0 && elementRegistry.get(transition)) markDeviation(transition);
-    post({ type: 'followed', transition, signal, ...result });
+      ? { ...followSignal(modeler.get('simulation'), elementRegistry, transition, count), notRunning: false }
+      : { fired: 0, refused: count, reason: 'the net is not running', notRunning: true };
+    if (simulating && result.refused > 0 && elementRegistry.get(transition)?.type === 'ptn:Transition') markDeviation(transition);
+    post({ type: 'followed', transition, signal, session, ...result });
   };
 
   const analyse = async (withSummary = false) => {
@@ -325,7 +331,7 @@ export function connectBridge(modeler) {
         modeler.get('findings').setHostFindings(hostFindingsOf(msg.findings));
       } else if (msg.type === 'simulate') {
         await importQueue;
-        simulate(msg.active);
+        simulate(msg.active, msg.restart === true);
       } else if (msg.type === 'plantEvent') {
         await importQueue;
         plantEvent(msg);

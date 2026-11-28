@@ -254,7 +254,8 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
     {
         if (_bridge == null) return;
 
-        // A page that boots anew knows of no run and of no question.
+        // A page that boots anew knows of no run and of no question, and follows no plant.
+        StopFollowing("The modeler restarted; stopped following the plant.", endRun: false);
         _silentStops = 0;
         _analysisAsked = false;
         _resultAsked = false;
@@ -487,7 +488,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
     private void OnElementSelected(string? id)
     {
         _canvasSelection = id;
-        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+        RefreshSelectedTransition();
         if (!_settings.FollowSelection || string.IsNullOrEmpty(id)) return;
 
         try
@@ -527,7 +528,8 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
     /// </summary>
     private void OnTransitionsFired(string[] ids)
     {
-        if (ids.Length == 0) return;
+        // While following the plant the list and its status line say what fired; naming it here would read the whole net per step.
+        if (ids.Length == 0 || _following) return;
 
         var net = CurrentNet();
         string Name(string id) =>
@@ -693,6 +695,8 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         _echoBaseline = null;
         _selectedNetIndex = 0;
         StopFollowing(null, endRun: false);
+        _canvasSelection = null;
+        _selectedTransition = null;
         StopRunSilently();
         ClearFindings();
         UpdatePendingLabel();
@@ -724,7 +728,9 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
             return;
         }
 
-        StopFollowing(null, endRun: true);
+        StopFollowing(null, endRun: false);
+        _canvasSelection = null;
+        _selectedTransition = null;
         _document = document;
         _pendingPnml = null;
         _selectedNetIndex = 0;
@@ -915,6 +921,8 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
     {
         if (_updatingNetSelector || NetSelector.SelectedItem is not NetChoice choice || _document == null) return;
         StopFollowing("Another net is shown; stopped following the plant.", endRun: true);
+        _canvasSelection = null;
+        _selectedTransition = null;
 
         var current = CurrentHierarchy();
         if (current != null && Denotes(choice, current) && choice.NetIndex == _selectedNetIndex) return;

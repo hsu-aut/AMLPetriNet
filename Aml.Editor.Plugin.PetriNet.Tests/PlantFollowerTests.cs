@@ -8,6 +8,7 @@ using Xunit;
 namespace Aml.Editor.Plugin.PetriNet.Tests;
 
 /// <summary>Following the plant: from the document's values to signals for the page, and the list of what happened.</summary>
+[Collection("Engine")]
 public class PlantFollowerTests
 {
     private static (CAEXDocument Doc, InternalElementType Net, InternalElementType Plant) QualityGate()
@@ -114,5 +115,65 @@ public class PlantFollowerTests
 
         Assert.Equal("Time;Transition;Signal;Result;Deviation", lines[0].TrimEnd('\r'));
         Assert.StartsWith("2026-11-28 12:00:00;Inspect;Inspect;fired;no", lines[1].TrimEnd('\r'));
+    }
+
+    // Review 2026-11-28 (I1): an answer from a page without a run is no deviation of the plant.
+    [Fact]
+    public void A_signal_the_page_could_not_take_is_no_deviation()
+    {
+        var (_, net, plant) = QualityGate();
+        Value(plant, "Inspect", "false");
+        var follower = new PlantFollower(() => Noon);
+        var id = follower.Start(net).Bindings[0].TransitionId;
+
+        follower.Took(new PlantFollowed(id, "Inspect", 0, 1, "the net is not running") { NotRunning = true });
+
+        Assert.Equal(0, follower.Deviations);
+        Assert.False(Assert.Single(follower.Rows).Deviation);
+    }
+
+    // Review 2026-11-28 (M6): what kept a transition from a signal is in the list and the table.
+    [Fact]
+    public void Binding_problems_are_rows_of_the_list()
+    {
+        var (_, net, plant) = QualityGate();
+        Value(plant, "Inspect", "false");
+        Value(plant.InternalElement.Append("Other"), "Inspect", "false");
+        var follower = new PlantFollower(() => Noon);
+        follower.Start(net);
+
+        Assert.Contains(follower.Rows, r => r.Result.Contains("Inspect"));
+        Assert.Contains("Inspect", follower.Csv().Split('\n')[1]);
+    }
+
+    // Review 2026-11-28 (M6): a long shift keeps the newest rows, and counts all.
+    [Fact]
+    public void The_list_keeps_the_newest_rows_and_counts_all()
+    {
+        var (_, net, plant) = QualityGate();
+        Value(plant, "Inspect", "false");
+        var follower = new PlantFollower(() => Noon);
+        var id = follower.Start(net).Bindings[0].TransitionId;
+
+        for (var i = 0; i < PlantFollower.MaxRows + 10; i++) follower.Took(new PlantFollowed(id, "Inspect", 1, 0, null));
+
+        Assert.Equal(PlantFollower.MaxRows, follower.Rows.Count);
+        Assert.Equal(PlantFollower.MaxRows + 10, follower.Steps);
+    }
+
+    // Review 2026-11-28 (M3): an answer of a session before is not counted in this one.
+    [Fact]
+    public void An_answer_of_an_earlier_session_is_not_counted()
+    {
+        var (_, net, plant) = QualityGate();
+        Value(plant, "Inspect", "false");
+        var follower = new PlantFollower(() => Noon);
+        var id = follower.Start(net).Bindings[0].TransitionId;
+        var session = follower.Session;
+        follower.Start(net);
+
+        follower.Took(new PlantFollowed(id, "Inspect", 1, 0, null) { Session = session });
+
+        Assert.Equal(0, follower.Steps);
     }
 }

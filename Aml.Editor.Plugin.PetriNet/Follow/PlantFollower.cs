@@ -22,6 +22,14 @@ public sealed class PlantFollower(Func<DateTime> now)
     private readonly HashSet<string> _said = new();
     private Dictionary<string, string> _names = new();
 
+    /// <summary>How many rows the list keeps; older ones drop out, the counts go on.</summary>
+    public const int MaxRows = 5000;
+
+    /// <summary>The number of this following session; answers of an earlier one are not counted.</summary>
+    public int Session { get; private set; }
+
+    /// <summary>Hears every row added, for a view of the list.</summary>
+    public event Action<PlantEventRow>? Added;
     public SignalBindingList Bindings { get; private set; } = new([], []);
     public int Steps { get; private set; }
     public int Deviations { get; private set; }
@@ -38,7 +46,9 @@ public sealed class PlantFollower(Func<DateTime> now)
         _said.Clear();
         Steps = 0;
         Deviations = 0;
+        Session++;
         Bindings = SignalBindings.Of(netIE);
+        foreach (var problem in Bindings.Problems) Add(new PlantEventRow(now(), "", "", problem, false));
         _names = Bindings.Bindings.GroupBy(b => b.TransitionId).ToDictionary(g => g.Key, g => g.First().TransitionName);
         foreach (var value in Bindings.Bindings.Select(b => b.Value).DistinctBy(v => v.ID))
             _edges.Take(value.ID ?? "", value.Attribute["Value"]?.Value);
@@ -57,9 +67,9 @@ public sealed class PlantFollower(Func<DateTime> now)
             var step = _edges.Take(change.ElementId, change.Value);
             var signal = bound[0].Value.Name;
             if (step.Note != null && _said.Add(change.ElementId))
-                _rows.Add(new PlantEventRow(now(), string.Join(", ", bound.Select(b => b.TransitionName)), signal, step.Note + "; it fires nothing", false));
+                Add(new PlantEventRow(now(), string.Join(", ", bound.Select(b => b.TransitionName)), signal, step.Note + "; it fires nothing", false));
             if (step.Capped)
-                _rows.Add(new PlantEventRow(now(), string.Join(", ", bound.Select(b => b.TransitionName)), signal,
+                Add(new PlantEventRow(now(), string.Join(", ", bound.Select(b => b.TransitionName)), signal,
                     $"the counter jumped by more than {SignalEdges.MaxSteps}; {SignalEdges.MaxSteps} steps are fired", false));
             if (step.Steps > 0) signals.AddRange(bound.Select(b => new PlantSignal(b.TransitionId, step.Steps, signal)));
         }
@@ -69,19 +79,32 @@ public sealed class PlantFollower(Func<DateTime> now)
     /// <summary>What the run made of a signal.</summary>
     public void Took(PlantFollowed followed)
     {
+        if (followed.Session != 0 && followed.Session != Session) return;
         var name = _names.TryGetValue(followed.Transition, out var n) ? n : followed.Transition;
         var signal = followed.Signal ?? "";
+        if (followed.NotRunning)
+        {
+            Add(new PlantEventRow(now(), name, signal, "not taken: the net was not running", false));
+            return;
+        }
         if (followed.Fired > 0)
         {
             Steps += followed.Fired;
-            _rows.Add(new PlantEventRow(now(), name, signal, followed.Fired == 1 ? "fired" : $"fired {followed.Fired} times", false));
+            Add(new PlantEventRow(now(), name, signal, followed.Fired == 1 ? "fired" : $"fired {followed.Fired} times", false));
         }
         if (followed.Refused > 0)
         {
             Deviations += followed.Refused;
             var times = followed.Refused == 1 ? "" : $" ({followed.Refused} times)";
-            _rows.Add(new PlantEventRow(now(), name, signal, $"deviation{times}: the net does not allow it, {followed.Reason ?? "it cannot fire"}", true));
+            Add(new PlantEventRow(now(), name, signal, $"deviation{times}: the net does not allow it, {followed.Reason ?? "it cannot fire"}", true));
         }
+    }
+
+    private void Add(PlantEventRow row)
+    {
+        _rows.Add(row);
+        if (_rows.Count > MaxRows) _rows.RemoveRange(0, _rows.Count - MaxRows);
+        Added?.Invoke(row);
     }
 
     /// <summary>The list as a table: semicolons, invariant time.</summary>

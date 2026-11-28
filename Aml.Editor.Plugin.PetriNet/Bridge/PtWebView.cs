@@ -328,10 +328,18 @@ public sealed class PtWebView : IDisposable
     }
 
     /// <summary>A signal of the plant for a transition of the net, while following. Not buffered: a signal is of its moment.</summary>
-    public bool SendPlantEvent(string transition, int count, string signal)
+    public bool SendPlantEvent(string transition, int count, string signal, int session = 0)
     {
         if (!IsReady || _disposed || _view.CoreWebView2 == null) return false;
-        Post(PlantEventMessage.Create(transition, count, signal));
+        Post(PlantEventMessage.Create(transition, count, signal, session));
+        return true;
+    }
+
+    /// <summary>Starts the run anew at the initial marking, also when one is going. Answered by one "simulation". Not buffered.</summary>
+    public bool RestartSimulation()
+    {
+        if (!IsReady || _disposed || _view.CoreWebView2 == null) return false;
+        Post(SimulateMessage.Restart());
         return true;
     }
 
@@ -442,7 +450,11 @@ public sealed class PtWebView : IDisposable
                 break;
 
             case JsMessageType.Followed:
-                Followed?.Invoke(new PlantFollowed(message.Transition ?? "", message.Signal, message.Fired ?? 0, message.Refused ?? 0, message.Reason));
+                Followed?.Invoke(new PlantFollowed(message.Transition ?? "", message.Signal, message.Fired ?? 0, message.Refused ?? 0, message.Reason)
+                {
+                    NotRunning = message.NotRunning == true,
+                    Session = message.Session ?? 0,
+                });
                 break;
 
             default:

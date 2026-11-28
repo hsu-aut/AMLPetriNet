@@ -164,8 +164,11 @@ Read this before continuing here: work driven from another repository changed th
   - tests: `FollowPlantTests.cs`, `PlantFollowerTests.cs`, `ValueWatchTests.cs`,
     `BridgeMessageTests.cs`, `web/src/follow.test.js`, checks in `web/tools/verify-bridge.mjs`;
   - docs: [follow-plant.md](follow-plant.md), README.
-- **Writes into documents:** only Bind Signal / Remove Signal Binding (a SignalInterface on the
-  transition and the value, an InternalLink in the net element). The mapper ignores these links.
+- **Writes into documents:** only Bind Signal / Remove Signal Binding (a SignalInterface named
+  `FollowSignal` on the transition and the value, an InternalLink in the net element); they remove
+  only what they wrote. The mapper ignores these links.
+- **Message changes:** `simulate` takes `restart`; `plantEvent`/`followed` carry `session`,
+  `followed` carries `notRunning`.
 - **Ledger with the review and its fixes:** `AML/_werkbank-amlopcua/petri-follow/ledger.md`.
 
 ## Ideas

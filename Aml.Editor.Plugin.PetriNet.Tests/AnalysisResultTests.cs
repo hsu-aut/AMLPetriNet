@@ -9,6 +9,7 @@ using Xunit;
 namespace Aml.Editor.Plugin.PetriNet.Tests;
 
 /// <summary>Write Analysis Result: reading the page's summary, the menu texts, and the undo step.</summary>
+[Collection("Engine")]
 public class AnalysisResultTests
 {
     private const string Summary = """

@@ -554,7 +554,8 @@ await clearMessages();
 await page.evaluate(() => window.__hostSend({ type: 'plantEvent', transition: 't_inspect', count: 1, signal: 'PartPresent' }));
 await waitFor('followed');
 const notRunning = (await messagesOfType('followed'))[0];
-check(notRunning.fired === 0 && notRunning.reason === 'the net is not running', 'a signal while the net does not run fires nothing and says so');
+check(notRunning.fired === 0 && notRunning.notRunning === true && notRunning.reason === 'the net is not running',
+  'a signal while the net does not run fires nothing and says so, as no deviation');
 await clearMessages();
 await page.evaluate(() => window.__hostSend({ type: 'simulate', active: true }));
 await waitFor('simulation');
@@ -565,12 +566,22 @@ check(plantRefused.transition === 't_approve' && plantRefused.fired === 0 && pla
   `a signal the net does not allow is refused with the reason (${plantRefused.reason})`);
 check(await page.evaluate(() => !!document.querySelector('[data-element-id="t_approve"].ptn-deviation')), 'the refused transition is marked red');
 await clearMessages();
-await page.evaluate(() => window.__hostSend({ type: 'plantEvent', transition: 't_inspect', count: 1, signal: 'PartPresent' }));
+await page.evaluate(() => window.__hostSend({ type: 'plantEvent', transition: 't_inspect', count: 1, signal: 'PartPresent', session: 3 }));
 await waitFor('followed');
 const plantFired = (await messagesOfType('followed'))[0];
+check(plantFired.session === 3, 'the answer names the session of its signal');
 check(plantFired.fired === 1 && plantFired.refused === 0 && plantFired.signal === 'PartPresent', 'a signal the net allows fires its transition');
 check(await page.evaluate(() => window.ptn.get('simulation').steps.length) === 1, 'the run took the step');
 check((await messagesOfType('changed')).length === 0, 'following the plant writes nothing');
+await clearMessages();
+await page.evaluate(() => window.__hostSend({ type: 'plantEvent', transition: 'p_waiting', count: 1, signal: 'Wrong' }));
+await waitFor('followed');
+check(!(await page.evaluate(() => !!document.querySelector('[data-element-id="p_waiting"].ptn-deviation'))), 'a signal naming a place marks nothing red');
+await clearMessages();
+await page.evaluate(() => window.__hostSend({ type: 'simulate', active: true, restart: true }));
+await waitFor('simulation');
+check(await page.evaluate(() => window.ptn.get('simulation').steps.length) === 0, 'a restart starts the run anew at the initial marking');
+check((await messagesOfType('simulation')).length === 1, 'a restart is answered once');
 await page.evaluate(() => window.__hostSend({ type: 'simulate', active: false }));
 await waitFor('simulation');
 

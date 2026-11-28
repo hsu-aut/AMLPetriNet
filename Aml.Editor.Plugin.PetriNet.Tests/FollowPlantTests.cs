@@ -10,6 +10,7 @@ namespace Aml.Editor.Plugin.PetriNet.Tests;
 /// Following the plant (2026-11-28, idea 21 of the AMLOpcUa programme): a transition is bound to a
 /// signal of the document, by a link or by its name; a signal that comes fires it.
 /// </summary>
+[Collection("Engine")]
 public class SignalBindingsTests
 {
     private static string Example(string name)
@@ -121,6 +122,43 @@ public class SignalBindingsTests
 
         Assert.Equal(new[] { speed.ID }, offered.Select(e => e.ID).ToArray());
     }
+
+    // Review 2026-11-28 (I2): what others linked to a transition stays.
+    [Fact]
+    public void Binding_and_unbinding_leave_the_links_of_others_alone()
+    {
+        var (_, net, plant) = QualityGate();
+        var approve = Transition(net, "Approve");
+        var sensor = plant.InternalElement.Append("Sensor");
+        var theirs = approve.ExternalInterface.Append("Sensor");
+        theirs.RefBaseClassPath = SignalBindings.SignalClass;
+        var sensorSide = sensor.ExternalInterface.Append("Out");
+        sensorSide.RefBaseClassPath = SignalBindings.SignalClass;
+        var link = net.InternalLink.Append("TheirLink");
+        link.RefPartnerSideA = theirs.ID;
+        link.RefPartnerSideB = sensorSide.ID;
+        var ok = Value(plant, "ResultOK");
+
+        SignalBindings.Bind(approve, ok);
+        Assert.True(SignalBindings.Unbind(approve));
+
+        Assert.Contains(net.InternalLink, l => l.Name == "TheirLink");
+        Assert.Contains(approve.ExternalInterface, i => i.Name == "Sensor");
+        Assert.Contains(sensor.ExternalInterface, i => i.Name == "Out");
+        Assert.False(SignalBindings.Unbind(approve));
+    }
+
+    // Review 2026-11-28 (M5): the interface class as the document knows it, here through its alias.
+    [Fact]
+    public void A_bound_interface_names_its_class_through_the_documents_alias()
+    {
+        var (_, net, plant) = QualityGate();
+        var ok = Value(plant, "ResultOK");
+
+        SignalBindings.Bind(Transition(net, "Approve"), ok);
+
+        Assert.StartsWith("AutomationMLBaseLibrariesAMLEd22_11_0@", Transition(net, "Approve").ExternalInterface.Last().RefBaseClassPath);
+    }
 }
 
 public class SignalEdgesTests
@@ -167,6 +205,17 @@ public class SignalEdgesTests
         edges.Take("v", "false");
         edges.Take("v", null);
 
+        Assert.Equal(0, edges.Take("v", "true").Steps);
+    }
+
+    // Review 2026-11-28 (M8): an emptied value is none, not a value of the wrong kind.
+    [Fact]
+    public void An_empty_value_is_none()
+    {
+        var edges = new SignalEdges();
+        edges.Take("v", "false");
+
+        Assert.Null(edges.Take("v", "").Note);
         Assert.Equal(0, edges.Take("v", "true").Steps);
     }
 }

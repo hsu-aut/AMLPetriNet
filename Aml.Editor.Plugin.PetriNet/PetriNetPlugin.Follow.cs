@@ -33,16 +33,39 @@ public partial class PetriNetPlugin
     /// <summary>The element last selected on the canvas (PNML id), for Bind Signal.</summary>
     private string? _canvasSelection;
 
+    /// <summary>
+    /// The transition selected on the canvas, worked out once per selection (or document, net, binding
+    /// change): the menu asks on every requery of the editor, and working it out reads the whole net.
+    /// </summary>
+    private (InternalElementType Net, InternalElementType Element, string Name)? _selectedTransition;
+    private bool _selectedHasOwnBinding;
+
     /// <summary>For tests: whether the net follows the plant now.</summary>
     internal bool Following => _following;
 
     private void WireFollowing()
     {
         FollowPlantItem.Command = new RelayCommand<object>(_ => ExecuteFollowPlant(), _ => MenuItems().CanSimulate);
-        BindSignalItem.Command = new RelayCommand<object>(_ => ExecuteBindSignal(), _ => SelectedTransition() != null);
-        UnbindSignalItem.Command = new RelayCommand<object>(_ => ExecuteUnbindSignal(),
-            _ => SelectedTransition() is { } t && t.Element.ExternalInterface.Any(i => (i.RefBaseClassPath ?? "").EndsWith("SignalInterface")));
+        BindSignalItem.Command = new RelayCommand<object>(_ => ExecuteBindSignal(), _ => _selectedTransition != null);
+        UnbindSignalItem.Command = new RelayCommand<object>(_ => ExecuteUnbindSignal(), _ => _selectedTransition != null && _selectedHasOwnBinding);
         PlantGrid.ItemsSource = _plantRows;
+    }
+
+    /// <summary>Works out the selected transition anew; after a click on the canvas, a document or net change, a binding written.</summary>
+    private void RefreshSelectedTransition()
+    {
+        try
+        {
+            _selectedTransition = SelectedTransition();
+            _selectedHasOwnBinding = _selectedTransition is { } t && SignalBindings.HasOwnBinding(t.Element);
+        }
+        catch (Exception ex)
+        {
+            _selectedTransition = null;
+            _selectedHasOwnBinding = false;
+            PluginLog.Debug("Working out the selected transition failed: " + ex.Message);
+        }
+        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
 
     private void ExecuteFollowPlant()
@@ -59,7 +82,9 @@ public partial class PetriNetPlugin
         }
         if (_document == null || CurrentNetElement() is not { } netIE || _bridge == null) return;
 
-        var follower = new PlantFollower(() => DateTime.Now);
+        var follower = _follower ?? new PlantFollower(() => DateTime.Now);
+        if (_follower == null) follower.Added += OnPlantRow;
+        _plantRows.Clear();
         var bindings = follower.Start(netIE);
         foreach (var problem in bindings.Problems) PluginLog.Warn(problem);
         if (bindings.Bindings.Count == 0)
@@ -68,7 +93,8 @@ public partial class PetriNetPlugin
                 + (bindings.Problems.Count > 0 ? " " + bindings.Problems[0] : ""));
             return;
         }
-        if (!_simulating && !_bridge.SetSimulation(true))
+        // Always anew at the initial marking, also when a run is going: following the plant starts there.
+        if (!_bridge.RestartSimulation())
         {
             SetStatus("The modeler is not ready yet.");
             return;
@@ -77,9 +103,6 @@ public partial class PetriNetPlugin
         _follower = follower;
         _following = true;
         _followWatch = new ValueWatch(_document, OnFollowValues, a => Dispatcher.BeginInvoke(DispatcherPriority.Background, a));
-        _plantRows.Clear();
-        foreach (var problem in bindings.Problems)
-            _plantRows.Add(new PlantEventRow(DateTime.Now, "", "", problem, false));
         SetPlantPanel(true);
         UpdateFollowing();
         PluginLog.Info($"Following the plant with {bindings.Bindings.Count} transition(s): "
@@ -95,7 +118,9 @@ public partial class PetriNetPlugin
         _following = false;
         _followWatch?.Dispose();
         _followWatch = null;
-        if (endRun && _simulating) _bridge?.SetSimulation(false);
+        // Ended quietly: the status line says that following ended, not that a simulation did.
+        if (endRun && _simulating && _bridge?.SetSimulation(false) == true) _silentStops++;
+        if (endRun) SetSimulating(false);
         UpdateFollowing();
         if (_follower != null) PluginLog.Info($"Stopped following the plant: {_follower.Steps} step(s), {_follower.Deviations} deviation(s).");
         if (status != null) SetStatus(status + (_follower != null ? " " + _follower.Status.Replace("Following the plant: ", "It took ") : ""));
@@ -103,30 +128,42 @@ public partial class PetriNetPlugin
 
     private void OnFollowValues(IReadOnlyList<ValueChange> changes)
     {
-        if (!_following || _follower == null || _bridge == null) return;
-        var rowsBefore = _follower.Rows.Count;
-        foreach (var signal in _follower.Take(changes))
-            if (!_bridge.SendPlantEvent(signal.Transition, signal.Count, signal.Signal))
-                PluginLog.Warn($"A signal for {signal.Transition} could not be sent: the modeler is not ready.");
-        ShowNewRows(rowsBefore);
+        // On the editor's dispatcher: nothing may escape into the editor.
+        try
+        {
+            if (!_following || _follower == null || _bridge == null) return;
+            foreach (var signal in _follower.Take(changes))
+                if (!_bridge.SendPlantEvent(signal.Transition, signal.Count, signal.Signal, _follower.Session))
+                    PluginLog.Warn($"A signal for {signal.Transition} could not be sent: the modeler is not ready.");
+        }
+        catch (Exception ex)
+        {
+            PluginLog.Error("Following the plant: a value change failed", ex);
+        }
     }
 
     private void OnFollowed(PlantFollowed followed)
     {
-        if (!_following || _follower == null) return;
-        var rowsBefore = _follower.Rows.Count;
-        _follower.Took(followed);
-        ShowNewRows(rowsBefore);
-        if (followed.Refused > 0) PluginLog.Warn($"Deviation: {followed.Transition} ({followed.Signal}) {followed.Reason}.");
-        SetStatus(_follower.Status);
+        try
+        {
+            if (!_following || _follower == null) return;
+            _follower.Took(followed);
+            if (followed.Refused > 0 && !followed.NotRunning) PluginLog.Warn($"Deviation: {followed.Transition} ({followed.Signal}) {followed.Reason}.");
+            SetStatus(_follower.Status);
+        }
+        catch (Exception ex)
+        {
+            PluginLog.Error("Following the plant: an answer of the modeler failed", ex);
+        }
     }
 
-    private void ShowNewRows(int from)
+    /// <summary>A row of the list, shown under the canvas; the view keeps as many as the list does.</summary>
+    private void OnPlantRow(PlantEventRow row)
     {
-        if (_follower == null) return;
-        for (var i = from; i < _follower.Rows.Count; i++) _plantRows.Add(_follower.Rows[i]);
-        PlantSummary.Text = _follower.Status;
-        if (_plantRows.Count > 0) PlantGrid.ScrollIntoView(_plantRows[^1]);
+        _plantRows.Add(row);
+        while (_plantRows.Count > PlantFollower.MaxRows) _plantRows.RemoveAt(0);
+        if (_follower != null) PlantSummary.Text = _follower.Status;
+        PlantGrid.ScrollIntoView(row);
     }
 
     private void UpdateFollowing()
@@ -202,6 +239,7 @@ public partial class PetriNetPlugin
         var window = new BindSignalWindow(t.Name, candidates) { Owner = Window.GetWindow(this) };
         if (window.ShowDialog() != true || window.Chosen is not { } value) return;
         EditorUndo.Transaction(_document, $"Bind signal of {t.Name}", () => SignalBindings.Bind(t.Element, value));
+        RefreshSelectedTransition();
         PluginLog.Info($"Transition '{t.Name}' follows '{value.Name}' now.");
         SetStatus($"'{t.Name}' follows the signal '{value.Name}'. Ctrl+Z in the editor takes it back."
             + (_following ? " Follow the plant again to take it in." : ""));
@@ -212,7 +250,8 @@ public partial class PetriNetPlugin
         if (_document == null || SelectedTransition() is not { } t) return;
         var removed = false;
         EditorUndo.Transaction(_document, $"Remove signal binding of {t.Name}", () => removed = SignalBindings.Unbind(t.Element));
-        SetStatus(removed ? $"'{t.Name}' follows no linked signal any more. Ctrl+Z in the editor takes it back." : $"'{t.Name}' had no linked signal.");
+        RefreshSelectedTransition();
+        SetStatus(removed ? $"The binding Bind Signal wrote on '{t.Name}' is removed. Ctrl+Z in the editor takes it back." : $"'{t.Name}' has no binding written by Bind Signal.");
     }
 }
 
@@ -266,8 +305,8 @@ public sealed class BindSignalWindow : Window
     {
         _list.Items.Clear();
         foreach (var e in _all
-                     .Where(e => filter.Length == 0 || e.Name.Contains(filter, StringComparison.OrdinalIgnoreCase))
-                     .OrderBy(e => Bound(e) ? 0 : 1).ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase))
+                     .Where(e => filter.Length == 0 || e.Name?.Contains(filter, StringComparison.OrdinalIgnoreCase) == true)
+                     .OrderBy(e => Bound(e) ? 0 : 1).ThenBy(e => e.Name ?? "", StringComparer.OrdinalIgnoreCase))
         {
             var value = e.Attribute["Value"]?.Value;
             var text = $"{e.Name}    {PathOf(e)}" + (value is { Length: > 0 } ? $"    = {value}" : "") + (Bound(e) ? "    (OPC UA)" : "");
