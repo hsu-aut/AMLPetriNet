@@ -23,6 +23,16 @@ public static class FindingsText
             if (net.Classes.Count > 0) facts.Add("class: " + Class(net.Classes));
             if (net.Workflow != null)
                 facts.Add("workflow net: " + (net.Workflow.Sound switch { true => "sound", false => "not sound", _ => "soundness not decided" }));
+            // The verdicts that were decided, as the core's command line gives them; an open one is left out.
+            if (net.Verdicts is { } v)
+            {
+                if (v.Bounded == true) facts.Add(v.Bound is { } bound ? $"bounded ({bound})" : "bounded");
+                if (v.Bounded == false) facts.Add("not bounded");
+                if (net.Workflow == null && v.Live == true) facts.Add("live");
+                if (net.Workflow == null && v.Live == false) facts.Add("not live");
+                if (v.DeadlockFree == true) facts.Add("no deadlock");
+                if (v.DeadlockFree == false) facts.Add("deadlock found");
+            }
             if (facts.Count > 0) output.WriteLine("  " + string.Join("; ", facts));
 
             foreach (var finding in net.Findings)
