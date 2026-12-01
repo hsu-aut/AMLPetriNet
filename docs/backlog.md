@@ -146,6 +146,16 @@ Nothing: the three plans are built (blocks H, I, J).
 
 Read this before continuing here: work driven from another repository changed this one.
 
+### 2026-12-01: the follow list no longer pulls the tab to the front (Demo-Kette, AML strategy meeting)
+
+- **Why:** in the demo of one AML document in all views (FPB, 3D, OPC UA, Petri net), the 3D view could not stay in
+  front while the net followed the plant: every plant step brought the AMLPetriNet tab back.
+- **What:** `OnPlantRow` called `PlantGrid.ScrollIntoView(row)` also while the plugin's tab was hidden; WPF then asks
+  the editor's dock to bring the pane into view. It now scrolls only while the list is visible
+  (`PetriNetPlugin.Follow.cs`).
+- **Branch:** `feature/follow-plant-example`, commit 6851e4b, local. Tests 89/89. Checked in the editor 6.4.3.8: the 3D
+  tab stays in front while the net follows. Installed in the user's editor over the 0.1.15 folder for the meeting.
+
 ### 2026-11-28: following the plant (AMLOpcUa idea programme, idea 21)
 
 - **Why:** the net shows and checks what the plant does. AMLOpcUa (another editor plugin)
