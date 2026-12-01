@@ -163,7 +163,9 @@ public partial class PetriNetPlugin
         _plantRows.Add(row);
         while (_plantRows.Count > PlantFollower.MaxRows) _plantRows.RemoveAt(0);
         if (_follower != null) PlantSummary.Text = _follower.Status;
-        PlantGrid.ScrollIntoView(row);
+        // Only while the list is shown: on a hidden tab, ScrollIntoView asks the editor's dock to bring the plugin
+        // to the front, so every plant step took the view away from the plugin the user was looking at.
+        if (PlantGrid.IsVisible) PlantGrid.ScrollIntoView(row);
     }
 
     private void UpdateFollowing()
