@@ -105,7 +105,7 @@ internal static class PtWrite
                 "Whether this workflow net is sound: true, false or unknown.");
         if (!string.IsNullOrEmpty(stamp.ProvenBy))
             Add(PtNames.Attributes.ProvenBy, "xs:string", stamp.ProvenBy!,
-                "Which verdicts rest on a theorem about the structure rather than on the search.");
+                "Which verdicts rest on a theorem about the structure, or on a reduced net, rather than on the search of the net as drawn.");
         Add(PtNames.Attributes.Markings, "xs:nonNegativeInteger",
             stamp.Markings.ToString(CultureInfo.InvariantCulture),
             "How many markings the search found.");

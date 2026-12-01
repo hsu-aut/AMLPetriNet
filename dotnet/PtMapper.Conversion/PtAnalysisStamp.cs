@@ -88,7 +88,8 @@ public static class PtAnalysisStampFactory
         IReadOnlyList<string> classes, bool? bounded, int? bound, bool? live, bool? deadlockFree, bool? sound, bool isWorkflow,
         IReadOnlyDictionary<string, string> proof, int markings, bool searchComplete, string limits, DateTime analysedAt, string analysedBy)
     {
-        var proven = string.Join(", ", proof.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => $"{p.Key}: {p.Value}"));
+        // "; " between verdicts: a proof by reduction names its rules with commas ("reduction: FSP x3, ELP x1").
+        var proven = string.Join("; ", proof.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => $"{p.Key}: {p.Value}"));
         return new PtAnalysisStamp(classes, Verdict(bounded), bounded == true ? bound : null, Verdict(live), Verdict(deadlockFree),
             isWorkflow ? Verdict(sound) : null, proven.Length > 0 ? proven : null, markings, searchComplete, limits, analysedAt, analysedBy);
     }
