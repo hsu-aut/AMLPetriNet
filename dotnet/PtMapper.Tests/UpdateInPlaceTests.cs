@@ -51,6 +51,23 @@ public class UpdateInPlaceTests
     }
 
     [Fact]
+    public void OnlyWhatChangedIsCountedAsUpdated()
+    {
+        var (doc, ih) = Seeded();
+        Assert.Equal(0, PtNetUpdater.UpdateInPlace(doc, ih, Net()).Updated);
+
+        var renamed = Net();
+        renamed.Places[0].Name = "Renamed";
+        Assert.Equal(1, PtNetUpdater.UpdateInPlace(doc, ih, renamed).Updated);
+
+        var moved = Net();
+        moved.Places[0].Name = "Renamed";
+        moved.Transitions[0].Bounds = new PtBounds(200, 0, 50, 50);
+        // The transition and the arc whose end moved with it.
+        Assert.Equal(2, PtNetUpdater.UpdateInPlace(doc, ih, moved).Updated);
+    }
+
+    [Fact]
     public void AUsersOwnAttributeSurvives()
     {
         var (doc, ih) = Seeded();

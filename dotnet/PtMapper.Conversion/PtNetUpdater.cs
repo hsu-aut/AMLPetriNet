@@ -212,10 +212,6 @@ public static class PtNetUpdater
             PtWrite.Append(ih, netIE);
             added++;
         }
-        else
-        {
-            updated++;
-        }
         PtWrite.SetDisplayName(netIE, net.Name, net.Id, netIsNew);
         PtWrite.SetIdentification(netIE, net.Id, net.Name);
 
@@ -295,6 +291,7 @@ public static class PtNetUpdater
             var ie = Reuse(doc, notes, netIE, existing, ids, node.Id, wanted, Classes, wiring, ref added, ref updated, out var nodeIsNew);
             seen.Add(node.Id);
             if (!nodeIsNew) NoteRenumbered(notes, renumbered, ie, node.Id);
+            var nodeBefore = nodeIsNew ? null : ie.Node.ToString(SaveOptions.DisableFormatting);
 
             PtWrite.WriteNode(ie, node, nodeIsNew);
 
@@ -320,6 +317,7 @@ public static class PtNetUpdater
             // Only the endpoints this diagram no longer needs go; the ones that
             // were reused keep whatever they are called.
             RemoveStaleInterfaces(doc, netIE, ie, keep, notes);
+            if (nodeBefore != null && nodeBefore != ie.Node.ToString(SaveOptions.DisableFormatting)) updated++;
         }
 
         // ── arcs ────────────────────────────────────────────────────────────
@@ -328,6 +326,7 @@ public static class PtNetUpdater
             var ie = Reuse(doc, notes, netIE, existing, ids, arc.Id, PtNames.Arc, Classes, wiring, ref added, ref updated, out var arcIsNew);
             seen.Add(arc.Id);
             if (!arcIsNew) NoteRenumbered(notes, renumbered, ie, arc.Id);
+            var arcBefore = arcIsNew ? null : ie.Node.ToString(SaveOptions.DisableFormatting);
 
             PtWrite.WriteArc(ie, arc, arcIsNew);
 
@@ -354,6 +353,7 @@ public static class PtNetUpdater
                 if (wiring.Link(targetEnd.ID, targetNodeEnd.ID) == null)
                     PtWrite.EnsureLink(netIE, $"{ie.Name}_target", PtIds.Link(ie.ID!, "target"), targetEnd, targetNodeEnd);
             }
+            if (arcBefore != null && arcBefore != ie.Node.ToString(SaveOptions.DisableFormatting)) updated++;
         }
 
         // ── what the diagram no longer has ──────────────────────────────────
@@ -519,7 +519,7 @@ public static class PtNetUpdater
         {
             if (entry.Kind == wantedKind)
             {
-                updated++;
+                // Counted by the caller, and only when writing it changed something.
                 created = false;
                 return entry.Element;
             }
