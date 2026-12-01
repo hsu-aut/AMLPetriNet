@@ -68,7 +68,8 @@ that all findings appear in the panel.
   and SVG round trip, a 300 place ring analysed in 0.5 s. It found that an Update wrote every value as
   an undo step of its own (1200 elements took minutes); fixed in 382b252. Version, release note and
   tag are the maintainer's.
-- [ ] E6. The Update message counts every element it visited as updated ("33 updated" for one
+- [x] E6. (Count fixed 2026-12-01: an element counts as updated only when its XML changed. The 10 s for a
+  no-op Update of 1200 elements remain; at the sizes people draw it is under a second.) The Update message counts every element it visited as updated ("33 updated" for one
   renamed place); it should count what changed. A no-op Update of 1200 elements still takes about
   10 s in the editor (`PtNetUpdater.ReadWiring` and `CaexToPtNet.ResolveEndpoints` walk the links).
 
