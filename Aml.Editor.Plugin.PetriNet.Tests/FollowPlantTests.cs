@@ -159,6 +159,22 @@ public class SignalBindingsTests
 
         Assert.StartsWith("AutomationMLBaseLibrariesAMLEd22_11_0@", Transition(net, "Approve").ExternalInterface.Last().RefBaseClassPath);
     }
+
+    // The example of docs/follow-plant.md: every transition of the drilling station follows a value, two by a link, one by its name.
+    [Fact]
+    public void The_drilling_station_example_binds_every_transition()
+    {
+        var doc = CAEXDocument.LoadFromFile(Example(Path.Combine("follow-plant", "drilling-station.aml")));
+        var ih = doc.CAEXFile.InstanceHierarchy.First(h => CaexToPtNet.ContainsNet(h));
+
+        var found = SignalBindings.Of(CaexToPtNet.NetElements(ih)[0]);
+
+        Assert.Empty(found.Problems);
+        Assert.Equal(
+            new[] { ("Drill", "Drill", "name"), ("Load", "PartPresent", "link"), ("Unload", "PartsProduced", "link") },
+            found.Bindings.Select(b => (b.TransitionName, b.Value.Name, b.How)).OrderBy(b => b.TransitionName).ToArray());
+        Assert.Equal(new[] { "Drill", "PartPresent", "PartsProduced" }, SignalBindings.Candidates(doc).Select(e => e.Name).OrderBy(n => n).ToArray());
+    }
 }
 
 public class SignalEdgesTests

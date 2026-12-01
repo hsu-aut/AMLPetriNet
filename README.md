@@ -24,7 +24,7 @@ The counterpart for the Formalised Process Description (VDI/VDE 3682) is
 | `dotnet/PtMapper.Tests/` | Mapper tests |
 | `web/` | The bundle for plugin and web application, host bridge, browser tests |
 | `libraries/` | `ISO_PT` domain library and the libraries it references |
-| `examples/` | Example documents, including the MPS500 quality check in `examples/paper/` |
+| `examples/` | Example documents, including the MPS500 quality check in `examples/paper/` and a station to follow by hand in `examples/follow-plant/` |
 | `docs/` | Round-trip validation, PNML conformance, plans and the backlog |
 
 The Petri net modeler itself is [PetriNet.js](https://github.com/hsu-aut/PetriNet.js),
@@ -76,13 +76,17 @@ include it. `npm ci` in `web` installs PetriNet.js from its tag on GitHub. The p
 - **Simulate** fires the net on the canvas: enabled transitions are marked, a
   click fires one, and the run can be stepped back or played. The document is
   not touched by a run; the marking it holds is the one the user typed.
-- **Follow Plant** runs the net along the plant: a value of the document bound to a
-  transition (kept live by an OPC UA plugin such as AMLOpcUa) fires it when it comes,
-  a switch turning true or a counter stepping up. A signal the net does not allow is a
-  deviation, marked red and listed under the canvas with the place that lacked tokens;
-  the list can be saved as CSV. **Bind Signal...** links the selected transition to a
-  value (one undo step). The document is not changed by following. See
-  [docs/follow-plant.md](docs/follow-plant.md).
+- **Follow Plant** checks a running plant against the net: each step the plant
+  reports fires its transition, and a step the net does not allow shows where plant
+  and model part. A value of the document bound to a transition (kept live by an
+  OPC UA plugin such as AMLOpcUa) fires it when it comes, a switch turning true or
+  a counter stepping up. A signal the net does not allow is a deviation, marked red
+  and listed under the canvas with the place that lacked tokens; the list can be
+  saved as CSV. **Bind Signal...** links the selected transition to a value (one
+  undo step). The document is not changed by following. See
+  [docs/follow-plant.md](docs/follow-plant.md), which walks through
+  [examples/follow-plant/drilling-station.aml](examples/follow-plant/drilling-station.aml)
+  without a plant.
 - **Analyse** lists what the net does: how many tokens a place can hold,
   transitions that can never fire, deadlocks, liveness, invariants, siphons and
   traps. A finding leads to the element it is about, rings the set of elements

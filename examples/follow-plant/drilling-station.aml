@@ -1,0 +1,789 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CAEXFile xmlns="http://www.dke.de/CAEX" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" SchemaVersion="3.0" FileName="drilling-station.aml" xsi:schemaLocation="http://www.dke.de/CAEX CAEX_ClassModel_V.3.0.xsd">
+  <SuperiorStandardVersion>AutomationML 2.1</SuperiorStandardVersion>
+  <SourceDocumentInformation OriginName="" OriginID="" OriginVersion="" LastWritingDateTime="2026-12-01T11:14:47.6687158+01:00" />
+  <ExternalReference Path="AutomationML_Base_Libraries_AMLEd2_2.11.0.aml" Alias="AutomationMLBaseLibrariesAMLEd22_11_0" />
+  <InstanceHierarchy Name="PetriNets" ID="{d68a0a70-8476-5a7d-b721-6a87972e9081}">
+    <Version>1.0.0</Version>
+    <InternalElement Name="Drilling station" ID="{6cd70805-3292-58ab-9385-9e26bdde3f25}" RefBaseSystemUnitPath="ISO_PT_SystemUnitClassLib/PT_Net">
+      <Attribute Name="Identification" AttributeDataType="xs:string" RefAttributeType="ISO_PT_AttributeTypeLib/PT_Identification">
+        <Attribute Name="id" AttributeDataType="xs:string">
+          <Value>drilling_station</Value>
+        </Attribute>
+        <Attribute Name="name" AttributeDataType="xs:string">
+          <Value>Drilling station</Value>
+        </Attribute>
+      </Attribute>
+      <Attribute Name="refObj" AttributeDataType="xs:IDREF" RefAttributeType="AutomationML_ObjectReferences_AttributeTypeLib/refObj" />
+      <InternalElement Name="Pallet waiting" ID="{a877d5d8-61be-51a9-ac29-cd4179fd6d89}" RefBaseSystemUnitPath="ISO_PT_SystemUnitClassLib/PT_Place">
+        <Attribute Name="Identification" AttributeDataType="xs:string" RefAttributeType="ISO_PT_AttributeTypeLib/PT_Identification">
+          <Attribute Name="id" AttributeDataType="xs:string">
+            <Value>p_waiting</Value>
+          </Attribute>
+          <Attribute Name="name" AttributeDataType="xs:string">
+            <Value>Pallet waiting</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="ViewInformation" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Bounds">
+          <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>100</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>200</Value>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="width" AttributeDataType="xs:double">
+            <Value>50</Value>
+          </Attribute>
+          <Attribute Name="height" AttributeDataType="xs:double">
+            <Value>50</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="InitialMarking" AttributeDataType="xs:nonNegativeInteger">
+          <DefaultValue>0</DefaultValue>
+          <Value>2</Value>
+        </Attribute>
+        <ExternalInterface Name="Out_a1" ID="{7e69efe3-47d3-5da6-af58-2fe3e71d79ae}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_NodeArcEnd" />
+        <ExternalInterface Name="In_a7" ID="{cf38e1b2-cc4b-5b41-8ed0-46719b4bc822}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_NodeArcEnd" />
+        <RoleRequirements RefBaseRoleClassPath="ISO_PT_RoleClassLib/PT_Place" />
+      </InternalElement>
+      <InternalElement Name="Station free" ID="{421a5961-8805-57d4-8b35-6ab4c30abd0f}" RefBaseSystemUnitPath="ISO_PT_SystemUnitClassLib/PT_Place">
+        <Attribute Name="Identification" AttributeDataType="xs:string" RefAttributeType="ISO_PT_AttributeTypeLib/PT_Identification">
+          <Attribute Name="id" AttributeDataType="xs:string">
+            <Value>p_free</Value>
+          </Attribute>
+          <Attribute Name="name" AttributeDataType="xs:string">
+            <Value>Station free</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="ViewInformation" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Bounds">
+          <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>400</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>60</Value>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="width" AttributeDataType="xs:double">
+            <Value>50</Value>
+          </Attribute>
+          <Attribute Name="height" AttributeDataType="xs:double">
+            <Value>50</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="InitialMarking" AttributeDataType="xs:nonNegativeInteger">
+          <DefaultValue>0</DefaultValue>
+          <Value>1</Value>
+        </Attribute>
+        <ExternalInterface Name="Out_a2" ID="{f139d599-7fb4-5814-9189-d64b1ade0356}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_NodeArcEnd" />
+        <ExternalInterface Name="In_a8" ID="{39d5f8e5-1ff2-503f-bcd8-690a1c35873c}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_NodeArcEnd" />
+        <RoleRequirements RefBaseRoleClassPath="ISO_PT_RoleClassLib/PT_Place" />
+      </InternalElement>
+      <InternalElement Name="Clamped" ID="{bae3b9a0-f6bc-53bb-9d17-69af329e9695}" RefBaseSystemUnitPath="ISO_PT_SystemUnitClassLib/PT_Place">
+        <Attribute Name="Identification" AttributeDataType="xs:string" RefAttributeType="ISO_PT_AttributeTypeLib/PT_Identification">
+          <Attribute Name="id" AttributeDataType="xs:string">
+            <Value>p_clamped</Value>
+          </Attribute>
+          <Attribute Name="name" AttributeDataType="xs:string">
+            <Value>Clamped</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="ViewInformation" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Bounds">
+          <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>300</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>200</Value>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="width" AttributeDataType="xs:double">
+            <Value>50</Value>
+          </Attribute>
+          <Attribute Name="height" AttributeDataType="xs:double">
+            <Value>50</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="InitialMarking" AttributeDataType="xs:nonNegativeInteger">
+          <DefaultValue>0</DefaultValue>
+          <Value>0</Value>
+        </Attribute>
+        <ExternalInterface Name="In_a3" ID="{f33d2ed0-960c-5986-ab90-3079929a10b3}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_NodeArcEnd" />
+        <ExternalInterface Name="Out_a4" ID="{c7de3527-50ca-5e1b-b55b-561ae537ec26}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_NodeArcEnd" />
+        <RoleRequirements RefBaseRoleClassPath="ISO_PT_RoleClassLib/PT_Place" />
+      </InternalElement>
+      <InternalElement Name="Drilled" ID="{b7a18384-137e-5df0-9362-d7eb10753e6b}" RefBaseSystemUnitPath="ISO_PT_SystemUnitClassLib/PT_Place">
+        <Attribute Name="Identification" AttributeDataType="xs:string" RefAttributeType="ISO_PT_AttributeTypeLib/PT_Identification">
+          <Attribute Name="id" AttributeDataType="xs:string">
+            <Value>p_drilled</Value>
+          </Attribute>
+          <Attribute Name="name" AttributeDataType="xs:string">
+            <Value>Drilled</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="ViewInformation" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Bounds">
+          <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>500</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>200</Value>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="width" AttributeDataType="xs:double">
+            <Value>50</Value>
+          </Attribute>
+          <Attribute Name="height" AttributeDataType="xs:double">
+            <Value>50</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="InitialMarking" AttributeDataType="xs:nonNegativeInteger">
+          <DefaultValue>0</DefaultValue>
+          <Value>0</Value>
+        </Attribute>
+        <ExternalInterface Name="In_a5" ID="{98581cfd-45f1-54f0-86c2-de433995b016}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_NodeArcEnd" />
+        <ExternalInterface Name="Out_a6" ID="{9ac48d9d-4c50-5109-9a6c-0e85c11d9b4d}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_NodeArcEnd" />
+        <RoleRequirements RefBaseRoleClassPath="ISO_PT_RoleClassLib/PT_Place" />
+      </InternalElement>
+      <InternalElement Name="Load" ID="{4841ff92-3342-52b1-a3e9-1c57f9aa4094}" RefBaseSystemUnitPath="ISO_PT_SystemUnitClassLib/PT_Transition">
+        <Attribute Name="Identification" AttributeDataType="xs:string" RefAttributeType="ISO_PT_AttributeTypeLib/PT_Identification">
+          <Attribute Name="id" AttributeDataType="xs:string">
+            <Value>t_load</Value>
+          </Attribute>
+          <Attribute Name="name" AttributeDataType="xs:string">
+            <Value>Load</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="ViewInformation" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Bounds">
+          <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>200</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>200</Value>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="width" AttributeDataType="xs:double">
+            <Value>50</Value>
+          </Attribute>
+          <Attribute Name="height" AttributeDataType="xs:double">
+            <Value>50</Value>
+          </Attribute>
+        </Attribute>
+        <ExternalInterface Name="In_a1" ID="{f93b7a47-818c-5cc6-b71e-7755b4489d96}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_NodeArcEnd" />
+        <ExternalInterface Name="In_a2" ID="{fa4dc339-00e6-5af5-ae71-c1ed07dcac42}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_NodeArcEnd" />
+        <ExternalInterface Name="Out_a3" ID="{cadd253c-3591-5b7d-9629-632b89de5107}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_NodeArcEnd" />
+        <ExternalInterface Name="FollowSignal" ID="{187faef4-65f2-5e26-b7f9-c17c78940f8e}" RefBaseClassPath="AutomationMLBaseLibrariesAMLEd22_11_0@AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Communication/SignalInterface" />
+        <RoleRequirements RefBaseRoleClassPath="ISO_PT_RoleClassLib/PT_Transition" />
+      </InternalElement>
+      <InternalElement Name="Drill" ID="{65a707c5-b13e-538d-87cb-07607a889895}" RefBaseSystemUnitPath="ISO_PT_SystemUnitClassLib/PT_Transition">
+        <Attribute Name="Identification" AttributeDataType="xs:string" RefAttributeType="ISO_PT_AttributeTypeLib/PT_Identification">
+          <Attribute Name="id" AttributeDataType="xs:string">
+            <Value>t_drill</Value>
+          </Attribute>
+          <Attribute Name="name" AttributeDataType="xs:string">
+            <Value>Drill</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="ViewInformation" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Bounds">
+          <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>400</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>200</Value>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="width" AttributeDataType="xs:double">
+            <Value>50</Value>
+          </Attribute>
+          <Attribute Name="height" AttributeDataType="xs:double">
+            <Value>50</Value>
+          </Attribute>
+        </Attribute>
+        <ExternalInterface Name="In_a4" ID="{09d67919-9695-5282-99ed-7ed6112e0625}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_NodeArcEnd" />
+        <ExternalInterface Name="Out_a5" ID="{da6491a9-2242-5a27-8216-d148d251da9f}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_NodeArcEnd" />
+        <RoleRequirements RefBaseRoleClassPath="ISO_PT_RoleClassLib/PT_Transition" />
+      </InternalElement>
+      <InternalElement Name="Unload" ID="{5c294474-4527-573c-970b-58bba61cae22}" RefBaseSystemUnitPath="ISO_PT_SystemUnitClassLib/PT_Transition">
+        <Attribute Name="Identification" AttributeDataType="xs:string" RefAttributeType="ISO_PT_AttributeTypeLib/PT_Identification">
+          <Attribute Name="id" AttributeDataType="xs:string">
+            <Value>t_unload</Value>
+          </Attribute>
+          <Attribute Name="name" AttributeDataType="xs:string">
+            <Value>Unload</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="ViewInformation" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Bounds">
+          <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>600</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>200</Value>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="width" AttributeDataType="xs:double">
+            <Value>50</Value>
+          </Attribute>
+          <Attribute Name="height" AttributeDataType="xs:double">
+            <Value>50</Value>
+          </Attribute>
+        </Attribute>
+        <ExternalInterface Name="In_a6" ID="{514fa999-4b46-5b8a-a526-43575e0bbd1e}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_NodeArcEnd" />
+        <ExternalInterface Name="Out_a7" ID="{21437bbe-44bb-53c1-99c9-f1f82f540a81}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_NodeArcEnd" />
+        <ExternalInterface Name="Out_a8" ID="{a7dc761a-add3-5431-a276-7f9602ffb6ed}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_NodeArcEnd" />
+        <ExternalInterface Name="FollowSignal" ID="{5d607be4-f392-508c-9118-a0171a59c745}" RefBaseClassPath="AutomationMLBaseLibrariesAMLEd22_11_0@AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Communication/SignalInterface" />
+        <RoleRequirements RefBaseRoleClassPath="ISO_PT_RoleClassLib/PT_Transition" />
+      </InternalElement>
+      <InternalElement Name="a1" ID="{7e8ced34-c765-52eb-99c4-ecb093afcbd6}" RefBaseSystemUnitPath="ISO_PT_SystemUnitClassLib/PT_Arc">
+        <Attribute Name="Identification" AttributeDataType="xs:string" RefAttributeType="ISO_PT_AttributeTypeLib/PT_Identification">
+          <Attribute Name="id" AttributeDataType="xs:string">
+            <Value>a1</Value>
+          </Attribute>
+          <Attribute Name="name" AttributeDataType="xs:string" />
+        </Attribute>
+        <Attribute Name="Weight" AttributeDataType="xs:positiveInteger">
+          <DefaultValue>1</DefaultValue>
+          <Value>1</Value>
+        </Attribute>
+        <ExternalInterface Name="Source" ID="{d1e548e4-d2c4-5079-a4a6-20f7a1333da6}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_ArcSource">
+          <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>150</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>225</Value>
+            </Attribute>
+          </Attribute>
+        </ExternalInterface>
+        <ExternalInterface Name="Target" ID="{568f6497-8f09-5c8e-a851-c88f21094d04}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_ArcTarget">
+          <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>200</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>225</Value>
+            </Attribute>
+          </Attribute>
+        </ExternalInterface>
+        <RoleRequirements RefBaseRoleClassPath="ISO_PT_RoleClassLib/PT_Arc" />
+      </InternalElement>
+      <InternalElement Name="a2" ID="{260731a3-a94a-5423-91f4-618d83cb00d2}" RefBaseSystemUnitPath="ISO_PT_SystemUnitClassLib/PT_Arc">
+        <Attribute Name="Identification" AttributeDataType="xs:string" RefAttributeType="ISO_PT_AttributeTypeLib/PT_Identification">
+          <Attribute Name="id" AttributeDataType="xs:string">
+            <Value>a2</Value>
+          </Attribute>
+          <Attribute Name="name" AttributeDataType="xs:string" />
+        </Attribute>
+        <Attribute Name="Weight" AttributeDataType="xs:positiveInteger">
+          <DefaultValue>1</DefaultValue>
+          <Value>1</Value>
+        </Attribute>
+        <Attribute Name="Waypoint_1" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Waypoint">
+          <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>225</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>85</Value>
+            </Attribute>
+          </Attribute>
+        </Attribute>
+        <ExternalInterface Name="Source" ID="{8873c3db-4acb-5a54-b3ec-8dd0725c4ea4}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_ArcSource">
+          <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>400</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>85</Value>
+            </Attribute>
+          </Attribute>
+        </ExternalInterface>
+        <ExternalInterface Name="Target" ID="{9429df65-6049-5097-a0e1-a26eb885a995}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_ArcTarget">
+          <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>225</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>200</Value>
+            </Attribute>
+          </Attribute>
+        </ExternalInterface>
+        <RoleRequirements RefBaseRoleClassPath="ISO_PT_RoleClassLib/PT_Arc" />
+      </InternalElement>
+      <InternalElement Name="a3" ID="{22f226f8-dacd-5841-832e-81e562441278}" RefBaseSystemUnitPath="ISO_PT_SystemUnitClassLib/PT_Arc">
+        <Attribute Name="Identification" AttributeDataType="xs:string" RefAttributeType="ISO_PT_AttributeTypeLib/PT_Identification">
+          <Attribute Name="id" AttributeDataType="xs:string">
+            <Value>a3</Value>
+          </Attribute>
+          <Attribute Name="name" AttributeDataType="xs:string" />
+        </Attribute>
+        <Attribute Name="Weight" AttributeDataType="xs:positiveInteger">
+          <DefaultValue>1</DefaultValue>
+          <Value>1</Value>
+        </Attribute>
+        <ExternalInterface Name="Source" ID="{470f6f16-5fbf-55e8-ad16-54e21606415d}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_ArcSource">
+          <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>250</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>225</Value>
+            </Attribute>
+          </Attribute>
+        </ExternalInterface>
+        <ExternalInterface Name="Target" ID="{03984c7d-1669-5d2a-b13c-a236a5223208}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_ArcTarget">
+          <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>300</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>225</Value>
+            </Attribute>
+          </Attribute>
+        </ExternalInterface>
+        <RoleRequirements RefBaseRoleClassPath="ISO_PT_RoleClassLib/PT_Arc" />
+      </InternalElement>
+      <InternalElement Name="a4" ID="{f250cf81-a879-590a-8ac1-ababea754449}" RefBaseSystemUnitPath="ISO_PT_SystemUnitClassLib/PT_Arc">
+        <Attribute Name="Identification" AttributeDataType="xs:string" RefAttributeType="ISO_PT_AttributeTypeLib/PT_Identification">
+          <Attribute Name="id" AttributeDataType="xs:string">
+            <Value>a4</Value>
+          </Attribute>
+          <Attribute Name="name" AttributeDataType="xs:string" />
+        </Attribute>
+        <Attribute Name="Weight" AttributeDataType="xs:positiveInteger">
+          <DefaultValue>1</DefaultValue>
+          <Value>1</Value>
+        </Attribute>
+        <ExternalInterface Name="Source" ID="{fad98c2a-b295-51a7-849f-d01fff5d06ad}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_ArcSource">
+          <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>350</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>225</Value>
+            </Attribute>
+          </Attribute>
+        </ExternalInterface>
+        <ExternalInterface Name="Target" ID="{90eb16c4-3e2e-578c-bdde-a8418b2eb331}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_ArcTarget">
+          <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>400</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>225</Value>
+            </Attribute>
+          </Attribute>
+        </ExternalInterface>
+        <RoleRequirements RefBaseRoleClassPath="ISO_PT_RoleClassLib/PT_Arc" />
+      </InternalElement>
+      <InternalElement Name="a5" ID="{1e2fa5aa-5893-5837-8ad6-0369ae68c706}" RefBaseSystemUnitPath="ISO_PT_SystemUnitClassLib/PT_Arc">
+        <Attribute Name="Identification" AttributeDataType="xs:string" RefAttributeType="ISO_PT_AttributeTypeLib/PT_Identification">
+          <Attribute Name="id" AttributeDataType="xs:string">
+            <Value>a5</Value>
+          </Attribute>
+          <Attribute Name="name" AttributeDataType="xs:string" />
+        </Attribute>
+        <Attribute Name="Weight" AttributeDataType="xs:positiveInteger">
+          <DefaultValue>1</DefaultValue>
+          <Value>1</Value>
+        </Attribute>
+        <ExternalInterface Name="Source" ID="{432a0147-a469-5fa3-b17a-799fd95ca1b0}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_ArcSource">
+          <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>450</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>225</Value>
+            </Attribute>
+          </Attribute>
+        </ExternalInterface>
+        <ExternalInterface Name="Target" ID="{75652bed-7d49-5f7c-939e-47d9925756be}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_ArcTarget">
+          <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>500</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>225</Value>
+            </Attribute>
+          </Attribute>
+        </ExternalInterface>
+        <RoleRequirements RefBaseRoleClassPath="ISO_PT_RoleClassLib/PT_Arc" />
+      </InternalElement>
+      <InternalElement Name="a6" ID="{73e69f1c-76c6-57c0-ba37-e50a18734e3a}" RefBaseSystemUnitPath="ISO_PT_SystemUnitClassLib/PT_Arc">
+        <Attribute Name="Identification" AttributeDataType="xs:string" RefAttributeType="ISO_PT_AttributeTypeLib/PT_Identification">
+          <Attribute Name="id" AttributeDataType="xs:string">
+            <Value>a6</Value>
+          </Attribute>
+          <Attribute Name="name" AttributeDataType="xs:string" />
+        </Attribute>
+        <Attribute Name="Weight" AttributeDataType="xs:positiveInteger">
+          <DefaultValue>1</DefaultValue>
+          <Value>1</Value>
+        </Attribute>
+        <ExternalInterface Name="Source" ID="{ea268da4-e462-5ce8-91ab-f0630585b706}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_ArcSource">
+          <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>550</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>225</Value>
+            </Attribute>
+          </Attribute>
+        </ExternalInterface>
+        <ExternalInterface Name="Target" ID="{5ac958ab-d374-54da-b016-ff7131d61f19}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_ArcTarget">
+          <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>600</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>225</Value>
+            </Attribute>
+          </Attribute>
+        </ExternalInterface>
+        <RoleRequirements RefBaseRoleClassPath="ISO_PT_RoleClassLib/PT_Arc" />
+      </InternalElement>
+      <InternalElement Name="a7" ID="{28bbeb66-9c4f-510a-a359-28dba32e2f55}" RefBaseSystemUnitPath="ISO_PT_SystemUnitClassLib/PT_Arc">
+        <Attribute Name="Identification" AttributeDataType="xs:string" RefAttributeType="ISO_PT_AttributeTypeLib/PT_Identification">
+          <Attribute Name="id" AttributeDataType="xs:string">
+            <Value>a7</Value>
+          </Attribute>
+          <Attribute Name="name" AttributeDataType="xs:string" />
+        </Attribute>
+        <Attribute Name="Weight" AttributeDataType="xs:positiveInteger">
+          <DefaultValue>1</DefaultValue>
+          <Value>1</Value>
+        </Attribute>
+        <Attribute Name="Waypoint_1" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Waypoint">
+          <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>625</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>345</Value>
+            </Attribute>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="Waypoint_2" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Waypoint">
+          <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>65</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>345</Value>
+            </Attribute>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="Waypoint_3" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Waypoint">
+          <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>65</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>225</Value>
+            </Attribute>
+          </Attribute>
+        </Attribute>
+        <ExternalInterface Name="Source" ID="{a14a2216-a4e0-5e11-950d-7804e66d07e2}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_ArcSource">
+          <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>625</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>250</Value>
+            </Attribute>
+          </Attribute>
+        </ExternalInterface>
+        <ExternalInterface Name="Target" ID="{2350df3f-2aed-5736-bcfa-7b8c4a8ec4b3}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_ArcTarget">
+          <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>100</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>225</Value>
+            </Attribute>
+          </Attribute>
+        </ExternalInterface>
+        <RoleRequirements RefBaseRoleClassPath="ISO_PT_RoleClassLib/PT_Arc" />
+      </InternalElement>
+      <InternalElement Name="a8" ID="{4ca058cd-db62-56c0-8698-58b45d14ff7d}" RefBaseSystemUnitPath="ISO_PT_SystemUnitClassLib/PT_Arc">
+        <Attribute Name="Identification" AttributeDataType="xs:string" RefAttributeType="ISO_PT_AttributeTypeLib/PT_Identification">
+          <Attribute Name="id" AttributeDataType="xs:string">
+            <Value>a8</Value>
+          </Attribute>
+          <Attribute Name="name" AttributeDataType="xs:string" />
+        </Attribute>
+        <Attribute Name="Weight" AttributeDataType="xs:positiveInteger">
+          <DefaultValue>1</DefaultValue>
+          <Value>1</Value>
+        </Attribute>
+        <Attribute Name="Waypoint_1" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Waypoint">
+          <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>625</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>85</Value>
+            </Attribute>
+          </Attribute>
+        </Attribute>
+        <ExternalInterface Name="Source" ID="{9e1a9232-7187-53c6-bc2e-3f02f66710a8}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_ArcSource">
+          <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>625</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>200</Value>
+            </Attribute>
+          </Attribute>
+        </ExternalInterface>
+        <ExternalInterface Name="Target" ID="{f0066a1d-c855-5a6e-b605-1db8fa09cbcb}" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_ArcTarget">
+          <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+            <Attribute Name="x" AttributeDataType="xs:double">
+              <Value>450</Value>
+            </Attribute>
+            <Attribute Name="y" AttributeDataType="xs:double">
+              <Value>85</Value>
+            </Attribute>
+          </Attribute>
+        </ExternalInterface>
+        <RoleRequirements RefBaseRoleClassPath="ISO_PT_RoleClassLib/PT_Arc" />
+      </InternalElement>
+      <InternalLink RefPartnerSideA="{d1e548e4-d2c4-5079-a4a6-20f7a1333da6}" RefPartnerSideB="{7e69efe3-47d3-5da6-af58-2fe3e71d79ae}" Name="a1_source" ID="{bed4435a-500d-5821-9ec2-bbb17e50aad4}" />
+      <InternalLink RefPartnerSideA="{568f6497-8f09-5c8e-a851-c88f21094d04}" RefPartnerSideB="{f93b7a47-818c-5cc6-b71e-7755b4489d96}" Name="a1_target" ID="{9d6b173a-c43e-52bf-87f3-0e4d19b11219}" />
+      <InternalLink RefPartnerSideA="{8873c3db-4acb-5a54-b3ec-8dd0725c4ea4}" RefPartnerSideB="{f139d599-7fb4-5814-9189-d64b1ade0356}" Name="a2_source" ID="{fbee2a40-899b-5ec4-81df-932309e83a13}" />
+      <InternalLink RefPartnerSideA="{9429df65-6049-5097-a0e1-a26eb885a995}" RefPartnerSideB="{fa4dc339-00e6-5af5-ae71-c1ed07dcac42}" Name="a2_target" ID="{d1b279a9-fec5-551d-9317-ae44ba27492f}" />
+      <InternalLink RefPartnerSideA="{470f6f16-5fbf-55e8-ad16-54e21606415d}" RefPartnerSideB="{cadd253c-3591-5b7d-9629-632b89de5107}" Name="a3_source" ID="{99b0e176-5d5e-5458-bf44-2d9744e4fe0b}" />
+      <InternalLink RefPartnerSideA="{03984c7d-1669-5d2a-b13c-a236a5223208}" RefPartnerSideB="{f33d2ed0-960c-5986-ab90-3079929a10b3}" Name="a3_target" ID="{91237715-09d6-531a-8567-6a81fbfd05de}" />
+      <InternalLink RefPartnerSideA="{fad98c2a-b295-51a7-849f-d01fff5d06ad}" RefPartnerSideB="{c7de3527-50ca-5e1b-b55b-561ae537ec26}" Name="a4_source" ID="{3e65afff-90f1-51ff-b975-4eb591123184}" />
+      <InternalLink RefPartnerSideA="{90eb16c4-3e2e-578c-bdde-a8418b2eb331}" RefPartnerSideB="{09d67919-9695-5282-99ed-7ed6112e0625}" Name="a4_target" ID="{9f21498a-cd60-5e9a-aed9-8100517e38e2}" />
+      <InternalLink RefPartnerSideA="{432a0147-a469-5fa3-b17a-799fd95ca1b0}" RefPartnerSideB="{da6491a9-2242-5a27-8216-d148d251da9f}" Name="a5_source" ID="{1ba38161-44d0-5973-8e87-b3f9705b29f7}" />
+      <InternalLink RefPartnerSideA="{75652bed-7d49-5f7c-939e-47d9925756be}" RefPartnerSideB="{98581cfd-45f1-54f0-86c2-de433995b016}" Name="a5_target" ID="{27a2d258-a12d-56a2-93ed-ebcfd821a239}" />
+      <InternalLink RefPartnerSideA="{ea268da4-e462-5ce8-91ab-f0630585b706}" RefPartnerSideB="{9ac48d9d-4c50-5109-9a6c-0e85c11d9b4d}" Name="a6_source" ID="{4452fec7-c930-5638-8c06-5a734cfedb49}" />
+      <InternalLink RefPartnerSideA="{5ac958ab-d374-54da-b016-ff7131d61f19}" RefPartnerSideB="{514fa999-4b46-5b8a-a526-43575e0bbd1e}" Name="a6_target" ID="{c72f5155-8f95-5981-b08a-2ebb16fe4bba}" />
+      <InternalLink RefPartnerSideA="{a14a2216-a4e0-5e11-950d-7804e66d07e2}" RefPartnerSideB="{21437bbe-44bb-53c1-99c9-f1f82f540a81}" Name="a7_source" ID="{787c432c-4baa-5bca-9110-02859561df2f}" />
+      <InternalLink RefPartnerSideA="{2350df3f-2aed-5736-bcfa-7b8c4a8ec4b3}" RefPartnerSideB="{cf38e1b2-cc4b-5b41-8ed0-46719b4bc822}" Name="a7_target" ID="{e0b29452-4d77-52d9-b33b-e9463968bdd8}" />
+      <InternalLink RefPartnerSideA="{9e1a9232-7187-53c6-bc2e-3f02f66710a8}" RefPartnerSideB="{a7dc761a-add3-5431-a276-7f9602ffb6ed}" Name="a8_source" ID="{70939ad8-1c1c-5bd1-89d1-e2aecb96e202}" />
+      <InternalLink RefPartnerSideA="{f0066a1d-c855-5a6e-b605-1db8fa09cbcb}" RefPartnerSideB="{39d5f8e5-1ff2-503f-bcd8-690a1c35873c}" Name="a8_target" ID="{4a0bfd88-c1ed-5c7c-a303-e305f14d5bd2}" />
+      <RoleRequirements RefBaseRoleClassPath="ISO_PT_RoleClassLib/PT_Net" />
+      <RoleRequirements RefBaseRoleClassPath="AutomationMLBaseLibrariesAMLEd22_11_0@AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Structure" />
+      <InternalLink Name="LoadFollowsSignal" ID="{1da55734-6cca-58de-adda-6f55bd401ac5}" RefPartnerSideA="{187faef4-65f2-5e26-b7f9-c17c78940f8e}" RefPartnerSideB="{acda0443-3b77-5934-a86f-ea37522d33e3}" />
+      <InternalLink Name="UnloadFollowsSignal" ID="{4f62684a-4285-5df1-b423-18bf3114ed0b}" RefPartnerSideA="{5d607be4-f392-508c-9118-a0171a59c745}" RefPartnerSideB="{8db893ce-a79d-5107-801a-8c8207ee727b}" />
+    </InternalElement>
+  </InstanceHierarchy>
+  <InstanceHierarchy Name="Plant" ID="{b8c48f4b-2803-5cf6-9d72-5f59da3f6573}">
+    <Version>1.0</Version>
+    <InternalElement Name="DrillingStation" ID="{1e8f00f2-3a15-55d1-88dc-a163487c5aab}">
+      <Description>The station the net follows. Change a Value in the attribute panel, or let an OPC UA plugin keep it live.</Description>
+      <InternalElement Name="PartPresent" ID="{960e43d4-9fe6-5497-bcab-b627578fe2c8}">
+        <Description>Switch: a pallet is at the station. Load follows it by a link.</Description>
+        <Attribute Name="Value" AttributeDataType="xs:boolean">
+          <Value>false</Value>
+        </Attribute>
+        <ExternalInterface Name="FollowSignal" ID="{acda0443-3b77-5934-a86f-ea37522d33e3}" RefBaseClassPath="AutomationMLBaseLibrariesAMLEd22_11_0@AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Communication/SignalInterface" />
+      </InternalElement>
+      <InternalElement Name="Drill" ID="{4106f4be-1789-5770-ac3a-a2c6a1ee7e45}">
+        <Description>Switch: the drill runs. The transition Drill follows it by its name.</Description>
+        <Attribute Name="Value" AttributeDataType="xs:boolean">
+          <Value>false</Value>
+        </Attribute>
+      </InternalElement>
+      <InternalElement Name="PartsProduced" ID="{6fa1a6ef-0e65-5f9c-9c7a-bfdc9614570c}">
+        <Description>Counter: parts that left the station. Unload follows it by a link, one step per count.</Description>
+        <Attribute Name="Value" AttributeDataType="xs:int">
+          <Value>0</Value>
+        </Attribute>
+        <ExternalInterface Name="FollowSignal" ID="{8db893ce-a79d-5107-801a-8c8207ee727b}" RefBaseClassPath="AutomationMLBaseLibrariesAMLEd22_11_0@AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Communication/SignalInterface" />
+      </InternalElement>
+    </InternalElement>
+  </InstanceHierarchy>
+  <InterfaceClassLib Name="ISO_PT_InterfaceClassLib">
+    <Description>Connection endpoint interfaces for basic Place/Transition Petri nets per ISO/IEC 15909-1. In contrast to the FPD library, connections (arcs) are elements with an identity of their own: node-side and arc-side interfaces are distinct types.</Description>
+    <Version>0.3.0</Version>
+    <InterfaceClass Name="PT_Port" RefBaseClassPath="AutomationMLBaseLibrariesAMLEd22_11_0@AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Port">
+      <Description>Abstract base port for all PT connection endpoints.</Description>
+      <Version>1.0.0</Version>
+      <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+        <Attribute Name="x" AttributeDataType="xs:double" />
+        <Attribute Name="y" AttributeDataType="xs:double" />
+      </Attribute>
+    </InterfaceClass>
+    <InterfaceClass Name="PT_NodeArcEnd" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_Port">
+      <Description>Connection endpoint on a place or transition (the node side of an arc-node coupling). Nodes carry one PT_NodeArcEnd per incident arc.</Description>
+      <Version>1.0.0</Version>
+    </InterfaceClass>
+    <InterfaceClass Name="PT_ArcSource" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_Port">
+      <Description>Source endpoint of an arc. Links via InternalLink to a PT_NodeArcEnd on the source place or transition.</Description>
+      <Version>1.0.0</Version>
+    </InterfaceClass>
+    <InterfaceClass Name="PT_ArcTarget" RefBaseClassPath="ISO_PT_InterfaceClassLib/PT_Port">
+      <Description>Target endpoint of an arc. Links via InternalLink to a PT_NodeArcEnd on the target place or transition.</Description>
+      <Version>1.0.0</Version>
+    </InterfaceClass>
+  </InterfaceClassLib>
+  <RoleClassLib Name="ISO_PT_RoleClassLib">
+    <Description>Semantic model of basic Place/Transition Petri nets per ISO/IEC 15909-1. Flat inheritance; three concrete element types (Place, Transition, Arc), one container role (Net).</Description>
+    <Version>0.3.0</Version>
+    <RoleClass Name="PT_Net" RefBaseClassPath="AutomationMLBaseLibrariesAMLEd22_11_0@AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Structure">
+      <Description>Petri net (ISO/IEC 15909-1, Sec. 4). Aggregates places, transitions, and arcs of one diagram.</Description>
+      <Version>1.0.0</Version>
+      <Attribute Name="Identification" AttributeDataType="xs:string" RefAttributeType="ISO_PT_AttributeTypeLib/PT_Identification">
+        <Description>Identification of the net (PNML net id and name).</Description>
+        <Attribute Name="id" AttributeDataType="xs:string" />
+        <Attribute Name="name" AttributeDataType="xs:string" />
+      </Attribute>
+      <Attribute Name="refObj" AttributeDataType="xs:IDREF" RefAttributeType="AutomationML_ObjectReferences_AttributeTypeLib/refObj">
+        <Description>Generic reference attribute for cross-diagram or cross-language references at net level.</Description>
+      </Attribute>
+    </RoleClass>
+    <RoleClass Name="PT_Element" RefBaseClassPath="AutomationMLBaseLibrariesAMLEd22_11_0@AutomationMLBaseRoleClassLib/AutomationMLBaseRole">
+      <Description>Abstract base for all PT elements (Place, Transition, Arc). Carries identification and diagram interchange information shared by all elements.</Description>
+      <Version>1.0.0</Version>
+      <Attribute Name="Identification" AttributeDataType="xs:string" RefAttributeType="ISO_PT_AttributeTypeLib/PT_Identification">
+        <Attribute Name="id" AttributeDataType="xs:string" />
+        <Attribute Name="name" AttributeDataType="xs:string" />
+      </Attribute>
+      <Attribute Name="ViewInformation" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Bounds">
+        <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+          <Attribute Name="x" AttributeDataType="xs:double" />
+          <Attribute Name="y" AttributeDataType="xs:double" />
+        </Attribute>
+        <Attribute Name="width" AttributeDataType="xs:double" />
+        <Attribute Name="height" AttributeDataType="xs:double" />
+      </Attribute>
+    </RoleClass>
+    <RoleClass Name="PT_Place" RefBaseClassPath="ISO_PT_RoleClassLib/PT_Element">
+      <Description>Place (ISO/IEC 15909-1, Sec. 4.1). Passive node type; may carry an initial marking.</Description>
+      <Version>1.0.0</Version>
+      <Attribute Name="InitialMarking" AttributeDataType="xs:nonNegativeInteger">
+        <Description>Static initial marking (non-negative integer). Default 0.</Description>
+        <DefaultValue>0</DefaultValue>
+      </Attribute>
+    </RoleClass>
+    <RoleClass Name="PT_Transition" RefBaseClassPath="ISO_PT_RoleClassLib/PT_Element">
+      <Description>Transition (ISO/IEC 15909-1, Sec. 4.2). Active node type representing a firing event.</Description>
+      <Version>1.0.0</Version>
+    </RoleClass>
+    <RoleClass Name="PT_Arc" RefBaseClassPath="ISO_PT_RoleClassLib/PT_Element">
+      <Description>Arc (ISO/IEC 15909-1, Sec. 4.3). Directed connection between a place and a transition. Element with an identity of its own, a weight, and a graphical representation. Routing is stored on the instance as attributes Waypoint_1..n typed OMG_DD@OMG_DD_AttributeTypeLib/DD_Waypoint, in the order from source to target. Label positions may be stored as attributes typed OMG_DD@OMG_DD_AttributeTypeLib/DD_Point (e.g. LabelOffset).</Description>
+      <Version>1.0.0</Version>
+      <Attribute Name="Weight" AttributeDataType="xs:positiveInteger">
+        <Description>Arc weight (positive integer). Default 1.</Description>
+        <DefaultValue>1</DefaultValue>
+      </Attribute>
+    </RoleClass>
+  </RoleClassLib>
+  <SystemUnitClassLib Name="ISO_PT_SystemUnitClassLib">
+    <Description>Instantiation templates for the PT domain library. Mirrors the RoleClass hierarchy; each template references its role class via SupportedRoleClass, following the semantics/instantiation separation established in the FPD library.</Description>
+    <Version>0.3.0</Version>
+    <SystemUnitClass Name="PT_Net" ID="c1a8d000-0001-4000-8000-000000000001">
+      <Version>1.0.0</Version>
+      <Attribute Name="Identification" AttributeDataType="xs:string" RefAttributeType="ISO_PT_AttributeTypeLib/PT_Identification">
+        <Attribute Name="id" AttributeDataType="xs:string" />
+        <Attribute Name="name" AttributeDataType="xs:string" />
+      </Attribute>
+      <Attribute Name="refObj" AttributeDataType="xs:IDREF" RefAttributeType="AutomationML_ObjectReferences_AttributeTypeLib/refObj" />
+      <SupportedRoleClass RefRoleClassPath="ISO_PT_RoleClassLib/PT_Net" />
+      <SupportedRoleClass RefRoleClassPath="AutomationMLBaseLibrariesAMLEd22_11_0@AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Structure" />
+    </SystemUnitClass>
+    <SystemUnitClass Name="PT_Element" ID="c1a8d000-0001-4000-8000-000000000002">
+      <Version>1.0.0</Version>
+      <Attribute Name="Identification" AttributeDataType="xs:string" RefAttributeType="ISO_PT_AttributeTypeLib/PT_Identification">
+        <Attribute Name="id" AttributeDataType="xs:string" />
+        <Attribute Name="name" AttributeDataType="xs:string" />
+      </Attribute>
+      <Attribute Name="ViewInformation" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Bounds">
+        <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+          <Attribute Name="x" AttributeDataType="xs:double" />
+          <Attribute Name="y" AttributeDataType="xs:double" />
+        </Attribute>
+        <Attribute Name="width" AttributeDataType="xs:double" />
+        <Attribute Name="height" AttributeDataType="xs:double" />
+      </Attribute>
+      <SupportedRoleClass RefRoleClassPath="ISO_PT_RoleClassLib/PT_Element" />
+    </SystemUnitClass>
+    <SystemUnitClass Name="PT_Place" ID="c1a8d000-0001-4000-8000-000000000003" RefBaseClassPath="ISO_PT_SystemUnitClassLib/PT_Element">
+      <Version>1.0.0</Version>
+      <Attribute Name="InitialMarking" AttributeDataType="xs:nonNegativeInteger">
+        <DefaultValue>0</DefaultValue>
+      </Attribute>
+      <SupportedRoleClass RefRoleClassPath="ISO_PT_RoleClassLib/PT_Place" />
+    </SystemUnitClass>
+    <SystemUnitClass Name="PT_Transition" ID="c1a8d000-0001-4000-8000-000000000004" RefBaseClassPath="ISO_PT_SystemUnitClassLib/PT_Element">
+      <Version>1.0.0</Version>
+      <SupportedRoleClass RefRoleClassPath="ISO_PT_RoleClassLib/PT_Transition" />
+    </SystemUnitClass>
+    <SystemUnitClass Name="PT_Arc" ID="c1a8d000-0001-4000-8000-000000000005" RefBaseClassPath="ISO_PT_SystemUnitClassLib/PT_Element">
+      <Version>1.0.0</Version>
+      <Attribute Name="Weight" AttributeDataType="xs:positiveInteger">
+        <DefaultValue>1</DefaultValue>
+      </Attribute>
+      <SupportedRoleClass RefRoleClassPath="ISO_PT_RoleClassLib/PT_Arc" />
+    </SystemUnitClass>
+  </SystemUnitClassLib>
+  <AttributeTypeLib Name="ISO_PT_AttributeTypeLib">
+    <Description>Information-model attribute types for PT nets. Kept intentionally minimal to reflect the small ontology of ISO/IEC 15909-1 (as opposed to VDI 3682 Part 2, which specifies a richer information model).</Description>
+    <Version>0.3.0</Version>
+    <AttributeType Name="PT_Identification" AttributeDataType="xs:string">
+      <Description>Identification of a PT element. Corresponds to the PNML object identification per ISO/IEC 15909-2: id maps to the PNML id attribute, name maps to the PNML name label.</Description>
+      <Version>1.0.0</Version>
+      <Attribute Name="id" AttributeDataType="xs:string" />
+      <Attribute Name="name" AttributeDataType="xs:string" />
+    </AttributeType>
+  </AttributeTypeLib>
+  <AttributeTypeLib Name="OMG_DD_AttributeTypeLib">
+    <Description>Language-agnostic diagram-interchange attribute types, structured after the OMG Diagram Definition (DD) specification: DD_Bounds (DC::Bounds), DD_Point (DC::Point), DD_Waypoint (DI::Waypoint). Referenced by the VDI_FPD and ISO_PT domain libraries.</Description>
+    <Version>0.1.0</Version>
+    <AttributeType Name="DD_Bounds" AttributeDataType="xs:string">
+      <Description>A rectangular area defined by a top-left (x, y) location and a size (width, height) along the x-y axes (cf. DC::Bounds).</Description>
+      <Version>0.1.0</Version>
+      <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+        <Attribute Name="x" AttributeDataType="xs:double" />
+        <Attribute Name="y" AttributeDataType="xs:double" />
+      </Attribute>
+      <Attribute Name="width" AttributeDataType="xs:double" />
+      <Attribute Name="height" AttributeDataType="xs:double" />
+    </AttributeType>
+    <AttributeType Name="DD_Waypoint" AttributeDataType="xs:string">
+      <Description>A routing point along a connection path (cf. DI::Waypoint).</Description>
+      <Version>0.1.0</Version>
+      <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD_AttributeTypeLib/DD_Point">
+        <Attribute Name="x" AttributeDataType="xs:double" />
+        <Attribute Name="y" AttributeDataType="xs:double" />
+      </Attribute>
+    </AttributeType>
+    <AttributeType Name="DD_Point" AttributeDataType="xs:string">
+      <Description>A two-dimensional point in a coordinate system (cf. DC::Point).</Description>
+      <Version>0.1.0</Version>
+      <Attribute Name="x" AttributeDataType="xs:double" />
+      <Attribute Name="y" AttributeDataType="xs:double" />
+    </AttributeType>
+  </AttributeTypeLib>
+  <AttributeTypeLib Name="AutomationML_ObjectReferences_AttributeTypeLib" ID="207a2f21-f41a-47f7-b8a7-1e640cad289c">
+    <Description>Library of object reference types</Description>
+    <Version>1.1.1-beta</Version>
+    <AttributeType Name="refObj" ID="6bfeebe7-d1f4-4085-b34d-dea400a87740" AttributeDataType="xs:IDREF">
+      <Description>refObj is an abstract attribute type for modelling object references. Its value references another AML object, its semantic is unspecific. Derived reference attribute types specify the semantic meaning of the relationship, such as identity, aspect, abstraction, or refinement.</Description>
+      <Version>1.0.0</Version>
+    </AttributeType>
+    <AttributeType Name="refBaseObj" ID="94df107c-15e4-4381-92c1-b0ad8043d19d" AttributeDataType="xs:IDREF" RefAttributeType="AutomationML_ObjectReferences_AttributeTypeLib/refObj">
+      <Description>refBaseObj is an attribute type attached to an aspect object. Its value shall reference the corresponding base object. The aspect object and the referenced base object represent the same logical object while containing complementary information. This mechanism enables distributed modelling of logical objects across different hierarchies, contexts, ownership boundaries, and aspects. </Description>
+      <Version>1.0.0</Version>
+    </AttributeType>
+    <AttributeType Name="refAspectObj" ID="629175a1-9813-4678-a6aa-0d8d278c0f01" AttributeDataType="xs:IDREF" RefAttributeType="AutomationML_ObjectReferences_AttributeTypeLib/refObj">
+      <Description>refAspectObj is an attribute type attached to a base object. Its value shall reference an aspect object representing the same logical object. The attribute is optional and provides a reverse reference to distributed aspect representations. It facilitates discovery and navigation of complementary object descriptions without changing the semantic relationship established by the corresponding refBaseObj reference.</Description>
+      <Version>1.0.0</Version>
+    </AttributeType>
+    <AttributeType Name="refDetailObj" ID="223848cc-78a2-47f9-b593-3f86a1bccf7d" AttributeDataType="xs:IDREF" RefAttributeType="AutomationML_ObjectReferences_AttributeTypeLib/refObj">
+      <Description>refDetailObj is an attribute type attached to an abstract object. Its value references a distinct object that provides a more detailed representation of the same subject, typically including its internal structure or subordinate objects. The referenced object may have a different type and may be located in another hierarchy.</Description>
+      <Version>1.0.0</Version>
+    </AttributeType>
+    <AttributeType Name="refAbstractObj" ID="7dc12b9e-70fe-4c48-90a9-39a632419530" AttributeDataType="xs:IDREF" RefAttributeType="AutomationML_ObjectReferences_AttributeTypeLib/refObj">
+      <Description>refAbstractObj is an attribute type attached to a detail object. Its value references the distinct object that represents the same subject at a higher level of abstraction. The referenced object may have a different type and may be located in another hierarchy.</Description>
+      <Version>1.0.0</Version>
+    </AttributeType>
+  </AttributeTypeLib>
+</CAEXFile>

@@ -1,5 +1,49 @@
 # Following the plant
 
+## What it is for
+
+A Petri net says in which order a plant may do its steps: a pallet is loaded before it is
+drilled, and drilled before it leaves. Following the plant holds the real plant against that
+model while it runs. Each step the plant reports fires its transition in the net; a step the net
+does not allow at that moment is a deviation, and the net says which place lacked tokens. That
+shows two things: where the plant leaves its intended sequence (a part counted out that was
+never drilled, a sensor that skipped a step), and where the model is wrong about the plant.
+In the literature this is conformance checking by token replay, here done live on the net
+in the document instead of on a log afterwards.
+
+## Try it without a plant
+
+[`examples/follow-plant/drilling-station.aml`](../examples/follow-plant/drilling-station.aml)
+holds a drilling station: two pallets circulate, the station takes one at a time
+(**Load**, **Drill**, **Unload**). The hierarchy `Plant` holds the station's three signals, each
+a `Value` you can change by hand:
+
+| Value | Kind | Fires | Bound |
+|---|---|---|---|
+| `PartPresent` | switch | Load | by a link |
+| `Drill` | switch | Drill | by its name |
+| `PartsProduced` | counter | Unload | by a link |
+
+1. Open the document in the AutomationML Editor and show the net in AMLPetriNet.
+2. **Net ▾ › Follow Plant**. The status line says `Following the plant: 0 steps, 0 deviations.`
+3. Select `Plant › DrillingStation › PartPresent` and open the **Attributes** pane. Its table
+   view (the grid button in its toolbar) shows `Value` as a box; tick it. **Load** fires: a
+   pallet moves to *Clamped*, *Station free* empties.
+4. Tick `Drill` the same way. **Drill** fires.
+5. Set `PartsProduced` from 0 to 1. **Unload** fires; the pallet is back in *Pallet waiting*
+   and the station is free.
+6. Set `PartsProduced` to 2. The station counted a part out that was never drilled: **Unload**
+   is marked red for a moment, and the list under the canvas says
+   `deviation: the net does not allow it, Drilled has 0 of 1`.
+7. Untick `PartPresent` and tick it again. A switch fires once each time it turns true, so
+   **Load** fires again.
+8. **Net ▾ › Stop Following**, then **Save events…** if you want the list as CSV.
+
+The values you changed are edits of the document; close it without saving to start again.
+With a real plant, an OPC UA plugin such as AMLOpcUa writes these values instead of you.
+
+## How it works
+
 The net runs along the plant. **Net ▾ › Follow Plant** starts a run on the canvas at the
 initial marking, also when a run was going; from then on, a signal of the document that "comes"
 fires the transition bound to it. A click on a transition still fires it by hand, as in Simulate;
