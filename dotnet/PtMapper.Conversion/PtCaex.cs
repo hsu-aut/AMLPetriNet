@@ -51,6 +51,21 @@ internal static class PtCaex
             .Select(entry => (entry.A!, entry.B!, entry.Link))
             .ToList();
 
+    /// <summary>For each interface id, the positions in the link table of the links that name it, in table order.</summary>
+    internal static Dictionary<string, List<int>> LinksByInterface(List<(string A, string B, InternalLinkType Link)> table)
+    {
+        var index = new Dictionary<string, List<int>>(Ids);
+        for (var i = 0; i < table.Count; i++)
+        {
+            foreach (var side in new[] { table[i].A, table[i].B })
+            {
+                if (!index.TryGetValue(side, out var list)) index[side] = list = new List<int>();
+                if (list.Count == 0 || list[^1] != i) list.Add(i);
+            }
+        }
+        return index;
+    }
+
     internal static IEnumerable<InternalLinkType> LinksBelow(InternalElementType element)
     {
         foreach (var link in element.InternalLink) yield return link;
