@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <CAEXFile xmlns="http://www.dke.de/CAEX" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" SchemaVersion="3.0" FileName="drilling-station.aml" xsi:schemaLocation="http://www.dke.de/CAEX CAEX_ClassModel_V.3.0.xsd">
   <SuperiorStandardVersion>AutomationML 2.1</SuperiorStandardVersion>
-  <SourceDocumentInformation OriginName="" OriginID="" OriginVersion="" LastWritingDateTime="2026-12-01T11:14:47.6687158+01:00" />
+  <SourceDocumentInformation OriginName="" OriginID="" OriginVersion="" LastWritingDateTime="2026-12-01T11:18:26.9185795+01:00" />
   <ExternalReference Path="AutomationML_Base_Libraries_AMLEd2_2.11.0.aml" Alias="AutomationMLBaseLibrariesAMLEd22_11_0" />
   <InstanceHierarchy Name="PetriNets" ID="{d68a0a70-8476-5a7d-b721-6a87972e9081}">
     <Version>1.0.0</Version>
@@ -568,10 +568,10 @@
       <InternalLink RefPartnerSideA="{2350df3f-2aed-5736-bcfa-7b8c4a8ec4b3}" RefPartnerSideB="{cf38e1b2-cc4b-5b41-8ed0-46719b4bc822}" Name="a7_target" ID="{e0b29452-4d77-52d9-b33b-e9463968bdd8}" />
       <InternalLink RefPartnerSideA="{9e1a9232-7187-53c6-bc2e-3f02f66710a8}" RefPartnerSideB="{a7dc761a-add3-5431-a276-7f9602ffb6ed}" Name="a8_source" ID="{70939ad8-1c1c-5bd1-89d1-e2aecb96e202}" />
       <InternalLink RefPartnerSideA="{f0066a1d-c855-5a6e-b605-1db8fa09cbcb}" RefPartnerSideB="{39d5f8e5-1ff2-503f-bcd8-690a1c35873c}" Name="a8_target" ID="{4a0bfd88-c1ed-5c7c-a303-e305f14d5bd2}" />
-      <RoleRequirements RefBaseRoleClassPath="ISO_PT_RoleClassLib/PT_Net" />
-      <RoleRequirements RefBaseRoleClassPath="AutomationMLBaseLibrariesAMLEd22_11_0@AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Structure" />
       <InternalLink Name="LoadFollowsSignal" ID="{1da55734-6cca-58de-adda-6f55bd401ac5}" RefPartnerSideA="{187faef4-65f2-5e26-b7f9-c17c78940f8e}" RefPartnerSideB="{acda0443-3b77-5934-a86f-ea37522d33e3}" />
       <InternalLink Name="UnloadFollowsSignal" ID="{4f62684a-4285-5df1-b423-18bf3114ed0b}" RefPartnerSideA="{5d607be4-f392-508c-9118-a0171a59c745}" RefPartnerSideB="{8db893ce-a79d-5107-801a-8c8207ee727b}" />
+      <RoleRequirements RefBaseRoleClassPath="ISO_PT_RoleClassLib/PT_Net" />
+      <RoleRequirements RefBaseRoleClassPath="AutomationMLBaseLibrariesAMLEd22_11_0@AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Structure" />
     </InternalElement>
   </InstanceHierarchy>
   <InstanceHierarchy Name="Plant" ID="{b8c48f4b-2803-5cf6-9d72-5f59da3f6573}">
@@ -586,7 +586,7 @@
         <ExternalInterface Name="FollowSignal" ID="{acda0443-3b77-5934-a86f-ea37522d33e3}" RefBaseClassPath="AutomationMLBaseLibrariesAMLEd22_11_0@AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Communication/SignalInterface" />
       </InternalElement>
       <InternalElement Name="Drill" ID="{4106f4be-1789-5770-ac3a-a2c6a1ee7e45}">
-        <Description>Switch: the drill runs. The transition Drill follows it by its name.</Description>
+        <Description>Switch: the station reports a hole drilled. The transition Drill follows it by its name.</Description>
         <Attribute Name="Value" AttributeDataType="xs:boolean">
           <Value>false</Value>
         </Attribute>

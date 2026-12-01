@@ -175,6 +175,23 @@ public class SignalBindingsTests
             found.Bindings.Select(b => (b.TransitionName, b.Value.Name, b.How)).OrderBy(b => b.TransitionName).ToArray());
         Assert.Equal(new[] { "Drill", "PartPresent", "PartsProduced" }, SignalBindings.Candidates(doc).Select(e => e.Name).OrderBy(n => n).ToArray());
     }
+
+    // Review 2026-12-01: the example was written by hand and once had its links after the RoleRequirements.
+    [Fact]
+    public void The_drilling_station_example_is_valid_caex()
+    {
+        var root = Path.GetDirectoryName(Example("x"))!;
+        var schemas = new System.Xml.Schema.XmlSchemaSet();
+        schemas.Add("http://www.dke.de/CAEX", Path.Combine(root, "..", "libraries", "CAEX_ClassModel_V.3.0.xsd"));
+        var errors = new List<string>();
+        var settings = new System.Xml.XmlReaderSettings { ValidationType = System.Xml.ValidationType.Schema, Schemas = schemas };
+        settings.ValidationEventHandler += (_, e) => errors.Add($"{e.Severity}: {e.Message}");
+
+        using (var reader = System.Xml.XmlReader.Create(Path.Combine(root, "follow-plant", "drilling-station.aml"), settings))
+            while (reader.Read()) { }
+
+        Assert.Empty(errors);
+    }
 }
 
 public class SignalEdgesTests

@@ -8,8 +8,11 @@ model while it runs. Each step the plant reports fires its transition in the net
 does not allow at that moment is a deviation, and the net says which place lacked tokens. That
 shows two things: where the plant leaves its intended sequence (a part counted out that was
 never drilled, a sensor that skipped a step), and where the model is wrong about the plant.
-In the literature this is conformance checking by token replay, here done live on the net
-in the document instead of on a log afterwards.
+It is close to conformance checking by token replay, done live on the net in the document
+instead of on a log afterwards, with one difference: a refused step is not forced. The net
+stays where it was, so after a skipped step the later steps that depend on it are refused too.
+For the same reason every transition the plant passes through needs a signal; a step nobody
+reports holds the net up.
 
 ## Try it without a plant
 
@@ -26,6 +29,7 @@ a `Value` you can change by hand:
 
 1. Open the document in the AutomationML Editor and show the net in AMLPetriNet.
 2. **Net ▾ › Follow Plant**. The status line says `Following the plant: 0 steps, 0 deviations.`
+   and names the three bindings (`Load ← PartPresent, Drill ← Drill, Unload ← PartsProduced`).
 3. Select `Plant › DrillingStation › PartPresent` and open the **Attributes** pane. Its table
    view (the grid button in its toolbar) shows `Value` as a box; tick it. **Load** fires: a
    pallet moves to *Clamped*, *Station free* empties.
@@ -37,7 +41,7 @@ a `Value` you can change by hand:
    `deviation: the net does not allow it, Drilled has 0 of 1`.
 7. Untick `PartPresent` and tick it again. A switch fires once each time it turns true, so
    **Load** fires again.
-8. **Net ▾ › Stop Following**, then **Save events…** if you want the list as CSV.
+8. **Net ▾ › Stop Following**. The list stays; its button **Save events…** writes it as CSV.
 
 The values you changed are edits of the document; close it without saving to start again.
 With a real plant, an OPC UA plugin such as AMLOpcUa writes these values instead of you.
