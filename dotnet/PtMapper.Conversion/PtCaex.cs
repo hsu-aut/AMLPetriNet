@@ -39,6 +39,18 @@ internal static class PtCaex
     /// but CAEX allows them on any element, and a link a tool placed on the arc
     /// would otherwise leave that arc looking unconnected.
     /// </summary>
+    /// <summary>
+    /// Every link at or below an element with both partner ids, read once. Reading a link through the engine is
+    /// slow, and the reader and the updater ask about every arc: walking the links once per arc made a net of 1200
+    /// elements take seconds.
+    /// </summary>
+    internal static List<(string A, string B, InternalLinkType Link)> LinkTable(InternalElementType element) =>
+        LinksBelow(element)
+            .Select(link => (A: PartnerId(link.RefPartnerSideA), B: PartnerId(link.RefPartnerSideB), Link: link))
+            .Where(entry => entry.A != null && entry.B != null)
+            .Select(entry => (entry.A!, entry.B!, entry.Link))
+            .ToList();
+
     internal static IEnumerable<InternalLinkType> LinksBelow(InternalElementType element)
     {
         foreach (var link in element.InternalLink) yield return link;
