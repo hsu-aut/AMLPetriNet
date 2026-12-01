@@ -455,6 +455,7 @@ public static class PtNetUpdater
             if (!string.IsNullOrEmpty(iface.ID)) owner[iface.ID] = (id, entry.Kind ?? "");
         }
 
+        var links = PtCaex.LinkTable(netIE);
         foreach (var (arcPnmlId, entry) in existing.Where(e => e.Value.Kind == PtNames.Arc))
         {
             foreach (var iface in entry.Element.ExternalInterface)
@@ -470,11 +471,9 @@ public static class PtNetUpdater
                 // same set the reader walks: CAEX allows a link on any element,
                 // and one parked on the arc would otherwise look like no link
                 // at all here while the reader resolved the arc happily.
-                foreach (var link in PtCaex.LinksBelow(netIE))
+                foreach (var (a, b, link) in links)
                 {
-                    var a = PtCaex.PartnerId(link.RefPartnerSideA);
-                    var b = PtCaex.PartnerId(link.RefPartnerSideB);
-                    if (a == null || b == null || string.IsNullOrEmpty(iface.ID)) continue;
+                    if (string.IsNullOrEmpty(iface.ID)) continue;
                     var other = PtCaex.Ids.Equals(a, iface.ID) ? b
                         : PtCaex.Ids.Equals(b, iface.ID) ? a
                         : null;

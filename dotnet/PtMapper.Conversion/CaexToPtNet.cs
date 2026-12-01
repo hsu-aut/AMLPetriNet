@@ -109,6 +109,7 @@ public static class CaexToPtNet
         }
 
         // Arcs come second: resolving their endpoints needs the node interfaces.
+        var links = PtCaex.LinkTable(netIE);
         foreach (var child in netIE.InternalElement.Where(e => ElementKind(e) == PtNames.Arc))
         {
             if (!claimedName.TryGetValue(child.Node, out var arcId)) continue;
@@ -121,7 +122,7 @@ public static class CaexToPtNet
                 LabelOffset = ReadLabelOffset(child),
             };
 
-            var (sourceId, targetId) = ResolveEndpoints(netIE, child, interfaceOwner);
+            var (sourceId, targetId) = ResolveEndpoints(links, child, interfaceOwner);
             if (sourceId == null || targetId == null)
             {
                 // Said out loud and remembered: an updater that took silence for
@@ -150,7 +151,7 @@ public static class CaexToPtNet
     /// have rewired them in the AML Editor.
     /// </summary>
     private static (string? Source, string? Target) ResolveEndpoints(
-        InternalElementType netIE, InternalElementType arcIE, Dictionary<string, string> interfaceOwner)
+        List<(string A, string B, InternalLinkType Link)> links, InternalElementType arcIE, Dictionary<string, string> interfaceOwner)
     {
         string? source = null;
         string? target = null;
@@ -162,12 +163,8 @@ public static class CaexToPtNet
             .Where(i => PtCaex.IsClass(i.RefBaseClassPath, PtNames.ArcTarget))
             .Select(i => i.ID!).Where(id => !string.IsNullOrEmpty(id)).ToHashSet(PtCaex.Ids);
 
-        foreach (var link in PtCaex.LinksBelow(netIE))
+        foreach (var (a, b, _) in links)
         {
-            var a = PtCaex.PartnerId(link.RefPartnerSideA);
-            var b = PtCaex.PartnerId(link.RefPartnerSideB);
-            if (a == null || b == null) continue;
-
             // Whichever side is the arc's, the other side names the node.
             if (sourceInterfaces.Contains(a)) source ??= Owner(b);
             else if (sourceInterfaces.Contains(b)) source ??= Owner(a);
