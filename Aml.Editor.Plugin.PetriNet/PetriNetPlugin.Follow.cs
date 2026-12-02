@@ -133,7 +133,7 @@ public partial class PetriNetPlugin
         {
             if (!_following || _follower == null || _bridge == null) return;
             foreach (var signal in _follower.Take(changes))
-                if (!_bridge.SendPlantEvent(signal.Transition, signal.Count, signal.Signal, _follower.Session, _follower.Silent))
+                if (!_bridge.SendPlantEvent(signal.Transition, signal.Count, signal.Signal, _follower.Session, _follower.Silent, ForceStepsItem.IsChecked))
                     PluginLog.Warn($"A signal for {signal.Transition} could not be sent: the modeler is not ready.");
         }
         catch (Exception ex)

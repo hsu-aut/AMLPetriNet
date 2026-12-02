@@ -20,6 +20,18 @@ possible. They settle before each signal, after each repetition of a counter and
 silent step at the very start waits for the first signal. A row of more than 100 steps in a
 row stops there, and the list says it may be a cycle.
 
+## Force Deviating Steps
+
+By default a refused step leaves the net where it was, so every later step that depends on it is
+refused too, and one skipped step looks like many deviations. With **Net ▾ › Force Deviating
+Steps** checked, a refused step is fired all the same: it takes the tokens that are there and
+adds those it makes, the tokens it lacked are counted as missing, and the list says
+`forced, 1 token missing`. The net then goes on where the plant went. The status line adds the
+sum of the missing tokens. This is conformance checking by token replay; the missing tokens
+tell how far the plant went from the net. A forced run no longer shows what the model allows,
+so a forced marking cannot be taken back step by step: Stop Following and start again to begin
+at the initial marking.
+
 ## Try it without a plant
 
 [`examples/follow-plant/drilling-station.aml`](../examples/follow-plant/drilling-station.aml)
@@ -113,8 +125,8 @@ rows; the counts in the status line count all.
 
 | Direction | Message | Meaning |
 |---|---|---|
-| host to page | `plantEvent {transition, count, signal, session, silent}` | `silent` lists the transitions that follow no signal. The signal bound to the transition (PNML id) came `count` times (1 to 50) |
-| page to host | `followed {transition, signal, session, fired, refused, reason, notRunning, settledBefore, settled, settledCapped}` | how often the run fired it, how often the net refused it, and why (input places that lacked tokens); `notRunning` when there was no run; `settledBefore` and `settled` are the silent steps fired before and after (`[{id, name, count}]`), `settledCapped` when a row of them hit the limit |
+| host to page | `plantEvent {transition, count, signal, session, silent, force}` | `silent` lists the transitions that follow no signal; `force` is the menu item Force Deviating Steps. The signal bound to the transition (PNML id) came `count` times (1 to 50) |
+| page to host | `followed {transition, signal, session, fired, refused, reason, notRunning, settledBefore, settled, settledCapped, missing}` | how often the run fired it, how often the net refused it, and why (input places that lacked tokens); `notRunning` when there was no run; `missing`, with `force`, the tokens the forced steps lacked; `settledBefore` and `settled` are the silent steps fired before and after (`[{id, name, count}]`), `settledCapped` when a row of them hit the limit |
 | host to page | `simulate {active: true, restart: true}` | a run starts anew at the initial marking, also when one is going |
 
 A late answer of an earlier session (by `session`) is not counted.

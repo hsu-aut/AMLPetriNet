@@ -40,10 +40,14 @@ public sealed class PlantFollower(Func<DateTime> now)
     public SignalBindingList Bindings { get; private set; } = new([], []);
     public int Steps { get; private set; }
     public int Deviations { get; private set; }
+
+    /// <summary>With forced steps: the tokens all forced steps lacked, as a measure of how far the plant went from the net.</summary>
+    public int MissingTokens { get; private set; }
     public IReadOnlyList<PlantEventRow> Rows => _rows;
 
     public string Status =>
-        $"Following the plant: {Steps} step{(Steps == 1 ? "" : "s")}, {Deviations} deviation{(Deviations == 1 ? "" : "s")}.";
+        $"Following the plant: {Steps} step{(Steps == 1 ? "" : "s")}, {Deviations} deviation{(Deviations == 1 ? "" : "s")}"
+        + (MissingTokens > 0 ? $", {MissingTokens} token{(MissingTokens == 1 ? "" : "s")} missing." : ".");
 
     /// <summary>Starts anew on <paramref name="netIE"/>: its bindings, and the values held now as the start of every signal.</summary>
     public SignalBindingList Start(InternalElementType netIE)
@@ -53,6 +57,7 @@ public sealed class PlantFollower(Func<DateTime> now)
         _said.Clear();
         Steps = 0;
         Deviations = 0;
+        MissingTokens = 0;
         Session++;
         Bindings = SignalBindings.Of(netIE);
         foreach (var problem in Bindings.Problems) Add(new PlantEventRow(now(), "", "", problem, false));
@@ -105,7 +110,9 @@ public sealed class PlantFollower(Func<DateTime> now)
         {
             Deviations += followed.Refused;
             var times = followed.Refused == 1 ? "" : $" ({followed.Refused} times)";
-            Add(new PlantEventRow(now(), name, signal, $"deviation{times}: the net does not allow it, {followed.Reason ?? "it cannot fire"}", true));
+            var forced = followed.Missing == 0 ? "" : $"; forced, {followed.Missing} token{(followed.Missing == 1 ? "" : "s")} missing";
+            Add(new PlantEventRow(now(), name, signal, $"deviation{times}: the net does not allow it, {followed.Reason ?? "it cannot fire"}{forced}", true));
+            MissingTokens += followed.Missing;
         }
         AddSettled(followed.Settled);
         if (followed.SettledCapped)

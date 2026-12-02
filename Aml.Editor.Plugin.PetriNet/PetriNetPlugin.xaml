@@ -95,6 +95,10 @@
                                 <MenuItem x:Name="FollowPlantItem"
                                           Header="Follow Plant"
                                           ToolTip="Run the net along the plant: a signal of the document (a value bound to a transition, kept live by an OPC UA plugin) fires its transition. A signal the net does not allow is a deviation, marked red and listed. The document is not changed."/>
+                                <MenuItem x:Name="ForceStepsItem"
+                                          Header="Force Deviating Steps"
+                                          IsCheckable="True"
+                                          ToolTip="While following: a step the net does not allow is fired all the same. The tokens it lacked are counted as missing and the net goes on where the plant went, so one skipped step does not refuse all that depend on it."/>
                                 <MenuItem x:Name="BindSignalItem"
                                           Header="Bind Signal..."
                                           ToolTip="Let the transition selected on the canvas follow a value of the document: a SignalInterface on each and an InternalLink between them. One step of the editor's undo."/>

@@ -60,6 +60,7 @@ public class JsToHostMessage
     [JsonPropertyName("refused")] public int? Refused { get; set; }
     [JsonPropertyName("reason")] public string? Reason { get; set; }
     [JsonPropertyName("notRunning")] public bool? NotRunning { get; set; }
+    [JsonPropertyName("missing")] public int? Missing { get; set; }
     [JsonPropertyName("settledBefore")] public SettledStep[]? SettledBefore { get; set; }
     [JsonPropertyName("settled")] public SettledStep[]? Settled { get; set; }
     [JsonPropertyName("settledCapped")] public bool? SettledCapped { get; set; }
@@ -123,8 +124,8 @@ public static class JsMessageType
 /// </summary>
 public static class PlantEventMessage
 {
-    public static object Create(string transition, int count, string signal, int session = 0, IReadOnlyList<string>? silent = null) =>
-        new { type = JsMessageType.PlantEvent, transition, count, signal, session, silent = silent ?? Array.Empty<string>() };
+    public static object Create(string transition, int count, string signal, int session = 0, IReadOnlyList<string>? silent = null, bool force = false) =>
+        new { type = JsMessageType.PlantEvent, transition, count, signal, session, silent = silent ?? Array.Empty<string>(), force };
 }
 
 /// <summary>What the run made of a signal: fired how often, refused how often, and why (input places that lacked tokens).</summary>
@@ -141,6 +142,9 @@ public sealed record PlantFollowed(string Transition, string? Signal, int Fired,
 
     /// <summary>The same after it (and between its repetitions).</summary>
     public IReadOnlyList<SettledStep> Settled { get; init; } = Array.Empty<SettledStep>();
+
+    /// <summary>With forced steps: the tokens the forced steps lacked, as far as the net had any to give.</summary>
+    public int Missing { get; init; }
 
     /// <summary>The limit stopped the silent steps: a cycle of them.</summary>
     public bool SettledCapped { get; init; }

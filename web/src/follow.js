@@ -18,23 +18,46 @@ function weightOf(arc) {
 
 /**
  * One signal for `transitionId`, `count` times. Returns how often it fired, how often the
- * net refused it, and why it refused the first time.
+ * net refused it, and why it refused the first time. With `force`, a refused step is fired
+ * all the same: the tokens that were missing are taken as far as there are any and counted in
+ * `missing`, so that the net goes on where the plant went, and later steps are not refused for it.
  */
-export function followSignal(simulation, elementRegistry, transitionId, count = 1) {
+export function followSignal(simulation, elementRegistry, transitionId, count = 1, { force = false } = {}) {
   const transition = elementRegistry.get(transitionId);
   if (!transition || transition.type !== 'ptn:Transition') {
     return { fired: 0, refused: count, reason: 'is not a transition of the net shown' };
   }
   let fired = 0;
   let reason = null;
+  let missing = 0;
   for (let i = 0; i < count; i++) {
     if (simulation.fire(transitionId)) {
       fired++;
       continue;
     }
     reason ??= whyNot(simulation, transition);
+    if (force) missing += forceFire(simulation, transition);
   }
-  return { fired, refused: count - fired, reason };
+  return { fired, refused: count - fired, reason, missing };
+}
+
+/** Fires a transition the net does not allow: takes what is there, adds what it makes. Returns the tokens that were missing. */
+export function forceFire(simulation, transition) {
+  const marking = simulation.marking;
+  if (!marking) return 0;
+  let missing = 0;
+  for (const arc of transition.incoming ?? []) {
+    if (arc.source?.type !== 'ptn:Place') continue;
+    const has = marking.get(arc.source.id) ?? 0;
+    const needs = weightOf(arc);
+    missing += Math.max(0, needs - has);
+    marking.set(arc.source.id, Math.max(0, has - needs));
+  }
+  for (const arc of transition.outgoing ?? []) {
+    if (arc.target?.type !== 'ptn:Place') continue;
+    marking.set(arc.target.id, (marking.get(arc.target.id) ?? 0) + weightOf(arc));
+  }
+  return simulation.setMarking(marking) ? missing : 0;
 }
 
 /** Which input places hold fewer tokens than their arc asks: "Checking has 0 of 1". */

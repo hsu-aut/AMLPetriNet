@@ -29,7 +29,7 @@
  *   { type: 'show', what }         open a panel on the canvas: 'stateSpace' or 'properties'
  *   { type: 'analyse', summary? }  analyse the net and open the list on the
  *                                  canvas; answered by 'analysed'
- *   { type: 'plantEvent', transition, count, signal, session?, silent? }
+ *   { type: 'plantEvent', transition, count, signal, session?, silent?, force? }
  *                                  following the plant: a signal bound to the
  *                                  transition (PNML id) came count times (1 to
  *                                  50, and silent: the transitions that follow no
@@ -63,7 +63,8 @@
  *   { type: 'fired', ids }        the transitions that just fired, while a run
  *                                  is going
  *   { type: 'followed', transition, signal, session, fired, refused, reason, notRunning,
- *                       settledBefore, settled: [{ id, name, count }], settledCapped }
+ *                       settledBefore, settled: [{ id, name, count }], settledCapped, missing }
+ *                                  missing: with force, the tokens the forced steps lacked;
  *                                  settledBefore: steps without a signal that fired before
  *                                  the signal, settled: those after it
  *                                  answer to 'plantEvent': how often it fired,
@@ -301,17 +302,18 @@ export function connectBridge(modeler) {
         settledCapped ||= step.capped;
       };
       settle(settledBefore);
-      const own = { fired: 0, refused: 0, reason: null };
+      const own = { fired: 0, refused: 0, reason: null, missing: 0 };
       for (let i = 0; i < count; i++) {
-        const one = followSignal(simulation, elementRegistry, transition, 1);
+        const one = followSignal(simulation, elementRegistry, transition, 1, { force: msg.force === true });
         own.fired += one.fired;
         own.refused += one.refused;
+        own.missing += one.missing;
         own.reason ??= one.reason;
         settle(settledAfter);
       }
       result = { ...own, notRunning: false, settledBefore, settled: settledAfter, settledCapped };
     } else {
-      result = { fired: 0, refused: count, reason: 'the net is not running', notRunning: true };
+      result = { fired: 0, refused: count, reason: 'the net is not running', notRunning: true, missing: 0 };
     }
     if (simulating && result.refused > 0 && elementRegistry.get(transition)?.type === 'ptn:Transition') markDeviation(transition);
     post({ type: 'followed', transition, signal, session, ...result });

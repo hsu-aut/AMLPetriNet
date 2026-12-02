@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { followSignal, mergeSettled, settleSilent } from './follow.js';
+import { forceFire, followSignal, mergeSettled, settleSilent } from './follow.js';
 
 // A stand-in for the modeler's simulation: Waiting --a1--> Inspect --a2--> Checking.
 function net(tokens) {
@@ -23,20 +23,20 @@ function net(tokens) {
 test('a signal fires its transition when the net allows it', () => {
   const { simulation, registry, marking } = net(2);
 
-  assert.deepEqual(followSignal(simulation, registry, 'inspect'), { fired: 1, refused: 0, reason: null });
+  assert.deepEqual(followSignal(simulation, registry, 'inspect'), { fired: 1, refused: 0, reason: null, missing: 0 });
   assert.equal(marking.get('waiting'), 0);
 });
 
 test('a signal the net does not allow is refused, with the place that lacks tokens', () => {
   const { simulation, registry } = net(1);
 
-  assert.deepEqual(followSignal(simulation, registry, 'inspect'), { fired: 0, refused: 1, reason: 'Waiting has 1 of 2' });
+  assert.deepEqual(followSignal(simulation, registry, 'inspect'), { fired: 0, refused: 1, reason: 'Waiting has 1 of 2', missing: 0 });
 });
 
 test('a counter that came three times fires as often as the net allows', () => {
   const { simulation, registry } = net(4);
 
-  assert.deepEqual(followSignal(simulation, registry, 'inspect', 3), { fired: 2, refused: 1, reason: 'Waiting has 0 of 2' });
+  assert.deepEqual(followSignal(simulation, registry, 'inspect', 3), { fired: 2, refused: 1, reason: 'Waiting has 0 of 2', missing: 0 });
 });
 
 test('a binding to something that is no transition of the net shown is refused', () => {
@@ -138,4 +138,22 @@ test('exactly the limit of steps is no cycle', () => {
 test('settled steps of one transition are merged into one row', () => {
   assert.deepEqual(mergeSettled([{ id: 'a', name: 'A', count: 1 }], [{ id: 'a', name: 'A', count: 2 }, { id: 'b', name: 'B', count: 1 }]),
     [{ id: 'a', name: 'A', count: 3 }, { id: 'b', name: 'B', count: 1 }]);
+});
+
+test('a forced step takes what is there, counts what lacked and goes on', () => {
+  const { simulation, registry, marking } = net(1);
+  simulation.marking = new Map(marking);
+  simulation.setMarking = (m) => { for (const [k, v] of m) marking.set(k, v); return true; };
+
+  const result = followSignal(simulation, registry, 'inspect', 1, { force: true });
+
+  assert.deepEqual([result.fired, result.refused, result.missing], [0, 1, 1]);
+  assert.equal(marking.get('waiting'), 0);
+});
+
+test('without force a refused step leaves the net where it was', () => {
+  const { simulation, registry, marking } = net(1);
+
+  assert.equal(followSignal(simulation, registry, 'inspect').missing, 0);
+  assert.equal(marking.get('waiting'), 1);
 });

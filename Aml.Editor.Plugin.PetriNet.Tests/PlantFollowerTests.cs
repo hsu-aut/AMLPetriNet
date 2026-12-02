@@ -214,4 +214,18 @@ public class PlantFollowerTests
         Assert.Contains(bindings.Problems, p => p.Contains("Approve"));
         Assert.DoesNotContain(approve, bindings.Silent);
     }
+
+    [Fact]
+    public void A_forced_step_is_listed_with_the_tokens_it_lacked_and_they_are_counted()
+    {
+        var (_, net, plant) = QualityGate();
+        Value(plant, "Inspect", "false");
+        var follower = new PlantFollower(() => Noon);
+        var inspect = Assert.Single(follower.Start(net).Bindings).TransitionId;
+
+        follower.Took(new PlantFollowed(inspect, "Inspect", 0, 1, "Waiting has 0 of 1") { Session = follower.Session, Missing = 1 });
+
+        Assert.Contains("forced, 1 token missing", Assert.Single(follower.Rows).Result);
+        Assert.EndsWith("1 deviation, 1 token missing.", follower.Status);
+    }
 }
