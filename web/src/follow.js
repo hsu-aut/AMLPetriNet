@@ -53,36 +53,58 @@ export const SETTLE_LIMIT = 100;
 /**
  * Steps nobody reports. A transition that follows no signal fires by itself when it is enabled and
  * nothing else could take its tokens: each input place feeds this transition alone. Where the
- * net has a choice, the plant decides and nothing fires. Returns what fired, as
- * `[{ id, name, count }]`, and whether the limit stopped it.
+ * net has a choice, the plant decides and nothing fires. A transition without input places (a
+ * source) and one that gives back all it takes (a loop) never fire by themselves, since they are
+ * enabled for ever. Returns what fired, as `[{ id, name, count }]`, and whether the limit stopped
+ * it with a step still enabled.
  */
 export function settleSilent(simulation, elementRegistry, silentIds, limit = SETTLE_LIMIT) {
   const fired = new Map();
   const silent = (silentIds ?? [])
     .map((id) => elementRegistry.get(id))
-    .filter((t) => t?.type === 'ptn:Transition' && ownsItsInputs(t));
+    .filter((t) => t?.type === 'ptn:Transition' && ownsItsInputs(t) && !givesBackWhatItTakes(t));
   let steps = 0;
+  const fireIt = (t) => {
+    if (!simulation.fire(t.id)) return false;
+    steps++;
+    const row = fired.get(t.id) ?? { id: t.id, name: nameOf(t), count: 0 };
+    row.count++;
+    fired.set(t.id, row);
+    return true;
+  };
   let progress = true;
   while (progress && steps < limit) {
     progress = false;
     for (const t of silent) {
-      if (steps >= limit) break;
-      if (simulation.fire(t.id)) {
-        steps++;
-        progress = true;
-        const row = fired.get(t.id) ?? { id: t.id, name: nameOf(t), count: 0 };
-        row.count++;
-        fired.set(t.id, row);
-      }
+      if (steps < limit && fireIt(t)) progress = true;
     }
   }
-  return { settled: [...fired.values()], capped: steps >= limit && progress };
+  // At the limit: only a step that still fires makes it a cycle (exactly `limit` steps may be all there were).
+  const capped = steps >= limit && silent.some(fireIt);
+  return { settled: [...fired.values()], capped };
 }
 
-/** Every input place of the transition feeds no other transition. */
+/** Every input place of the transition feeds no other transition, and it has input places. */
 function ownsItsInputs(transition) {
-  return (transition.incoming ?? []).every((arc) =>
+  const incoming = transition.incoming ?? [];
+  return incoming.length > 0 && incoming.every((arc) =>
     (arc.source?.outgoing ?? []).every((out) => out.target === transition));
+}
+
+/** Every input place gets at least as many tokens back as the transition takes. */
+function givesBackWhatItTakes(transition) {
+  return (transition.incoming ?? []).every((arc) =>
+    (transition.outgoing ?? []).some((out) => out.target === arc.source && weightOf(out) >= weightOf(arc)));
+}
+
+/** Adds the steps of `more` to `into`, one row per transition. */
+export function mergeSettled(into, more) {
+  for (const step of more) {
+    const row = into.find((r) => r.id === step.id);
+    if (row) row.count += step.count;
+    else into.push({ ...step });
+  }
+  return into;
 }
 
 /** How long a refused transition stays marked red. */

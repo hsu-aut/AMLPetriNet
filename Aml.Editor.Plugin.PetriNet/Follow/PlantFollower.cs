@@ -90,10 +90,7 @@ public sealed class PlantFollower(Func<DateTime> now)
         if (followed.Session != 0 && followed.Session != Session) return;
         var name = _names.TryGetValue(followed.Transition, out var n) ? n : followed.Transition;
         var signal = followed.Signal ?? "";
-        foreach (var step in followed.Settled)
-            Add(new PlantEventRow(now(), step.Name, "", step.Count == 1 ? "fired without a signal" : $"fired without a signal {step.Count} times", false));
-        if (followed.SettledCapped)
-            Add(new PlantEventRow(now(), "", "", $"steps without a signal stopped after {SettleLimit}: they form a cycle", false));
+        AddSettled(followed.SettledBefore);
         if (followed.NotRunning)
         {
             Add(new PlantEventRow(now(), name, signal, "not taken: the net was not running", false));
@@ -110,6 +107,15 @@ public sealed class PlantFollower(Func<DateTime> now)
             var times = followed.Refused == 1 ? "" : $" ({followed.Refused} times)";
             Add(new PlantEventRow(now(), name, signal, $"deviation{times}: the net does not allow it, {followed.Reason ?? "it cannot fire"}", true));
         }
+        AddSettled(followed.Settled);
+        if (followed.SettledCapped)
+            Add(new PlantEventRow(now(), "", "", $"steps without a signal stopped at {SettleLimit} in a row: they may form a cycle", false));
+    }
+
+    private void AddSettled(IEnumerable<SettledStep> steps)
+    {
+        foreach (var step in steps)
+            Add(new PlantEventRow(now(), step.Name, "", step.Count == 1 ? "fired without a signal" : $"fired without a signal {step.Count} times", false));
     }
 
     private void Add(PlantEventRow row)

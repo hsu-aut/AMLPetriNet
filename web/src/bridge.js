@@ -29,7 +29,7 @@
  *   { type: 'show', what }         open a panel on the canvas: 'stateSpace' or 'properties'
  *   { type: 'analyse', summary? }  analyse the net and open the list on the
  *                                  canvas; answered by 'analysed'
- *   { type: 'plantEvent', transition, count, signal, session? }
+ *   { type: 'plantEvent', transition, count, signal, session?, silent? }
  *                                  following the plant: a signal bound to the
  *                                  transition (PNML id) came count times (1 to
  *                                  50, and silent: the transitions that follow no
@@ -63,7 +63,9 @@
  *   { type: 'fired', ids }        the transitions that just fired, while a run
  *                                  is going
  *   { type: 'followed', transition, signal, session, fired, refused, reason, notRunning,
- *                       settled: [{ id, name, count }], settledCapped }
+ *                       settledBefore, settled: [{ id, name, count }], settledCapped }
+ *                                  settledBefore: steps without a signal that fired before
+ *                                  the signal, settled: those after it
  *                                  answer to 'plantEvent': how often it fired,
  *                                  how often the net refused it, and why (the
  *                                  input places that lacked tokens), else null;
@@ -75,7 +77,7 @@
 
 import { examples } from 'petrinetjs/examples.js';
 import { analysedOf, hostFindingsOf, selectionOf } from './hostMessages.js';
-import { DEVIATION_CLASS, DEVIATION_MS, followSignal, settleSilent } from './follow.js';
+import { DEVIATION_CLASS, DEVIATION_MS, followSignal, mergeSettled, settleSilent } from './follow.js';
 import { exportSvg } from './svg.js';
 
 const CHANGE_DEBOUNCE_MS = 300;
@@ -287,12 +289,27 @@ export function connectBridge(modeler) {
     const silent = Array.isArray(msg.silent) ? msg.silent.filter((id) => typeof id === 'string') : [];
     let result;
     if (simulating) {
-      // Steps nobody reports settle before the signal (it may need their tokens) and after it.
+      // Steps nobody reports settle before the signal (it may need their tokens), after each
+      // repetition of it (a counter that jumped is several plant steps) and after it.
       const simulation = modeler.get('simulation');
-      const before = settleSilent(simulation, elementRegistry, silent);
-      const own = followSignal(simulation, elementRegistry, transition, count);
-      const after = settleSilent(simulation, elementRegistry, silent);
-      result = { ...own, notRunning: false, settled: [...before.settled, ...after.settled], settledCapped: before.capped || after.capped };
+      const settledBefore = [];
+      const settledAfter = [];
+      let settledCapped = false;
+      const settle = (into) => {
+        const step = settleSilent(simulation, elementRegistry, silent);
+        mergeSettled(into, step.settled);
+        settledCapped ||= step.capped;
+      };
+      settle(settledBefore);
+      const own = { fired: 0, refused: 0, reason: null };
+      for (let i = 0; i < count; i++) {
+        const one = followSignal(simulation, elementRegistry, transition, 1);
+        own.fired += one.fired;
+        own.refused += one.refused;
+        own.reason ??= one.reason;
+        settle(settledAfter);
+      }
+      result = { ...own, notRunning: false, settledBefore, settled: settledAfter, settledCapped };
     } else {
       result = { fired: 0, refused: count, reason: 'the net is not running', notRunning: true };
     }

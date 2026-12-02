@@ -454,6 +454,7 @@ public sealed class PtWebView : IDisposable
                 {
                     NotRunning = message.NotRunning == true,
                     Session = message.Session ?? 0,
+                    SettledBefore = message.SettledBefore ?? Array.Empty<SettledStep>(),
                     Settled = message.Settled ?? Array.Empty<SettledStep>(),
                     SettledCapped = message.SettledCapped == true,
                 });

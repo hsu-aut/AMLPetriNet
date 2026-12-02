@@ -60,6 +60,7 @@ public class JsToHostMessage
     [JsonPropertyName("refused")] public int? Refused { get; set; }
     [JsonPropertyName("reason")] public string? Reason { get; set; }
     [JsonPropertyName("notRunning")] public bool? NotRunning { get; set; }
+    [JsonPropertyName("settledBefore")] public SettledStep[]? SettledBefore { get; set; }
     [JsonPropertyName("settled")] public SettledStep[]? Settled { get; set; }
     [JsonPropertyName("settledCapped")] public bool? SettledCapped { get; set; }
     [JsonPropertyName("session")] public int? Session { get; set; }
@@ -135,7 +136,10 @@ public sealed record PlantFollowed(string Transition, string? Signal, int Fired,
     /// <summary>The following session the signal was sent in, so that a late answer is not counted in the next one.</summary>
     public int Session { get; init; }
 
-    /// <summary>Transitions that follow no signal and fired by themselves around this one, since nothing else could take their tokens.</summary>
+    /// <summary>Transitions that follow no signal and fired by themselves before this one, since nothing else could take their tokens.</summary>
+    public IReadOnlyList<SettledStep> SettledBefore { get; init; } = Array.Empty<SettledStep>();
+
+    /// <summary>The same after it (and between its repetitions).</summary>
     public IReadOnlyList<SettledStep> Settled { get; init; } = Array.Empty<SettledStep>();
 
     /// <summary>The limit stopped the silent steps: a cycle of them.</summary>

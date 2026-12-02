@@ -192,10 +192,26 @@ public class PlantFollowerTests
         follower.Took(new PlantFollowed(inspect, "Inspect", 1, 0, null)
         {
             Session = follower.Session,
-            Settled = [new SettledStep { Id = follower.Silent[0], Name = "Approve", Count = 2 }],
+            SettledBefore = [new SettledStep { Id = follower.Silent[0], Name = "Approve", Count = 2 }],
+            Settled = [new SettledStep { Id = follower.Silent[0], Name = "Approve", Count = 1 }],
         });
 
-        Assert.Equal(["fired without a signal 2 times", "fired"], follower.Rows.Select(r => r.Result).ToArray());
+        Assert.Equal(["fired without a signal 2 times", "fired", "fired without a signal"], follower.Rows.Select(r => r.Result).ToArray());
         Assert.Equal(1, follower.Steps);
+    }
+
+    [Fact]
+    public void A_transition_whose_name_fits_two_values_is_not_left_to_fire_by_itself()
+    {
+        var (_, net, plant) = QualityGate();
+        Value(plant, "Inspect", "false");
+        Value(plant.InternalElement.Append("Other"), "Approve", "false");
+        Value(plant, "Approve", "false");
+
+        var bindings = new PlantFollower(() => Noon).Start(net);
+
+        var approve = CaexToPtNet.Read((InstanceHierarchyType)net.CAEXParent!)[0].Transitions.First(t => t.Name == "Approve").Id;
+        Assert.Contains(bindings.Problems, p => p.Contains("Approve"));
+        Assert.DoesNotContain(approve, bindings.Silent);
     }
 }

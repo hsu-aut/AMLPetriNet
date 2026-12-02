@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { followSignal, settleSilent } from './follow.js';
+import { followSignal, mergeSettled, settleSilent } from './follow.js';
 
 // A stand-in for the modeler's simulation: Waiting --a1--> Inspect --a2--> Checking.
 function net(tokens) {
@@ -97,5 +97,45 @@ test('a cycle of silent steps stops at the limit and says so', () => {
 
   const result = settleSilent(simulation, registry, ['s1'], 5);
 
-  assert.deepEqual([result.settled[0].count, result.capped], [5, true]);
+  assert.deepEqual([result.settled[0].count, result.capped], [6, true]);   // the limit, and the step that showed it was not the last
+});
+
+test('a transition without input places never fires by itself', () => {
+  const source = { id: 'src', type: 'ptn:Transition', businessObject: { name: 'src' }, incoming: [], outgoing: [] };
+  let fires = 0;
+  const simulation = { fire: () => { fires++; return true; } };
+
+  const result = settleSilent(simulation, { get: () => source }, ['src']);
+
+  assert.deepEqual([result.settled, result.capped, fires], [[], false, 0]);
+});
+
+test('a transition that gives back all it takes never fires by itself', () => {
+  const place = { id: 'p', type: 'ptn:Place', businessObject: { name: 'p' }, outgoing: [] };
+  const loop = { id: 'loop', type: 'ptn:Transition', businessObject: { name: 'loop' }, incoming: [], outgoing: [] };
+  const take = { source: place, target: loop, businessObject: {} };
+  const back = { source: loop, target: place, businessObject: {} };
+  loop.incoming.push(take); loop.outgoing.push(back); place.outgoing.push(take);
+  let fires = 0;
+
+  const result = settleSilent({ fire: () => { fires++; return true; } }, { get: () => loop }, ['loop']);
+
+  assert.deepEqual([result.settled, fires], [[], 0]);
+});
+
+test('exactly the limit of steps is no cycle', () => {
+  const place = { id: 'p', type: 'ptn:Place', businessObject: { name: 'p' }, outgoing: [] };
+  const sink = { id: 'sink', type: 'ptn:Transition', businessObject: { name: 'sink' }, incoming: [], outgoing: [] };
+  const arc = { source: place, target: sink, businessObject: {} };
+  sink.incoming.push(arc); place.outgoing.push(arc);
+  let tokens = 5;
+
+  const result = settleSilent({ fire: () => tokens > 0 && !!tokens-- }, { get: () => sink }, ['sink'], 5);
+
+  assert.deepEqual([result.settled[0].count, result.capped], [5, false]);
+});
+
+test('settled steps of one transition are merged into one row', () => {
+  assert.deepEqual(mergeSettled([{ id: 'a', name: 'A', count: 1 }], [{ id: 'a', name: 'A', count: 2 }, { id: 'b', name: 'B', count: 1 }]),
+    [{ id: 'a', name: 'A', count: 3 }, { id: 'b', name: 'B', count: 1 }]);
 });

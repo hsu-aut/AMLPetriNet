@@ -13,9 +13,12 @@ instead of on a log afterwards, with one difference: a refused step is not force
 stays where it was, so after a skipped step the later steps that depend on it are refused too.
 A transition that follows no signal fires by itself when it is enabled and nothing else could
 take its tokens (each of its input places feeds it alone); where the net has a choice, the plant
-decides and nothing fires. These steps are listed as "fired without a signal". They settle
-around each signal that comes, so a silent step at the very start waits for the first one; a
-cycle of silent steps stops after 100 and the list says so.
+decides and nothing fires. A transition without input places and one that gives back all it
+takes never fire by themselves, nor does one whose name fits two values (it needs a binding).
+These steps are listed as "fired without a signal", before or after the signal that made them
+possible. They settle before each signal, after each repetition of a counter and after it, so a
+silent step at the very start waits for the first signal. A row of more than 100 steps in a
+row stops there, and the list says it may be a cycle.
 
 ## Try it without a plant
 
@@ -111,7 +114,7 @@ rows; the counts in the status line count all.
 | Direction | Message | Meaning |
 |---|---|---|
 | host to page | `plantEvent {transition, count, signal, session, silent}` | `silent` lists the transitions that follow no signal. The signal bound to the transition (PNML id) came `count` times (1 to 50) |
-| page to host | `followed {transition, signal, session, fired, refused, reason, notRunning, settled, settledCapped}` | how often the run fired it, how often the net refused it, and why (input places that lacked tokens); `notRunning` when there was no run |
+| page to host | `followed {transition, signal, session, fired, refused, reason, notRunning, settledBefore, settled, settledCapped}` | how often the run fired it, how often the net refused it, and why (input places that lacked tokens); `notRunning` when there was no run; `settledBefore` and `settled` are the silent steps fired before and after (`[{id, name, count}]`), `settledCapped` when a row of them hit the limit |
 | host to page | `simulate {active: true, restart: true}` | a run starts anew at the initial marking, also when one is going |
 
 A late answer of an earlier session (by `session`) is not counted.

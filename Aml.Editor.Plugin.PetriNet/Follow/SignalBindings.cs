@@ -44,6 +44,7 @@ public static class SignalBindings
     {
         var bindings = new List<SignalBinding>();
         var problems = new List<string>();
+        var unclear = new HashSet<string>();
         if (netIE.CAEXParent is not InstanceHierarchyType ih || netIE.CAEXDocument is not { } doc) return new(bindings, problems);
         var index = CaexToPtNet.NetElements(ih).FindIndex(n => n.Node == netIE.Node);
         if (index < 0) return new(bindings, problems);
@@ -62,10 +63,10 @@ public static class SignalBindings
             }
             var named = byName[name].ToList();
             if (named.Count == 1) bindings.Add(new SignalBinding(t.Id, name, transition, named[0], "name"));
-            else if (named.Count > 1) problems.Add($"Transition '{name}': {named.Count} values have its name; it follows none. Bind it to one with Bind Signal.");
+            else if (named.Count > 1) { unclear.Add(t.Id); problems.Add($"Transition '{name}': {named.Count} values have its name; it follows none. Bind it to one with Bind Signal."); }
         }
         var bound = bindings.Select(b => b.TransitionId).ToHashSet();
-        return new(bindings, problems, net.Transitions.Select(t => t.Id).Where(id => !bound.Contains(id)).ToList());
+        return new(bindings, problems, net.Transitions.Select(t => t.Id).Where(id => !bound.Contains(id) && !unclear.Contains(id)).ToList());
     }
 
     /// <summary>The elements a transition may follow: those with a Value attribute in the instance hierarchies, outside the Petri nets.</summary>
