@@ -39,6 +39,20 @@ for CI. An analysis, a run and the state space still never write by themselves.
 - The analysis states verdicts as data (bounded, bound, live, deadlock free,
   sound), and a workflow net drawn at its start is no longer called live.
 
+- **Follow Plant** in the Net menu holds the running plant against the net. A value of the
+  document that changes (a switch turning true, a counter stepping up) fires the transition bound
+  to it; a step the net does not allow is marked red and the list says which place lacked tokens.
+  **Bind Signal...** binds a transition to a value by a link (one undo step), or a transition
+  follows the one value of its name. The list can be saved as CSV. The document is not changed by
+  following. [docs/follow-plant.md](follow-plant.md) says what it is for and walks through
+  `examples/follow-plant/drilling-station.aml`, a station to follow by hand without a plant.
+- **Large nets decide more.** When the search of Analyse stops at its limit, an ordinary net is
+  reduced by five rules that keep boundedness and liveness, and the smaller net is searched;
+  large free-choice nets get liveness from the rank theorem. Both are named in `proof`
+  (PetriNet.js 0.9.0). The text report of `ptmap analyze` says which verdicts were decided.
+- **Faster Update.** An Update of a net of 1200 elements took minutes and takes about a second,
+  in one undo step, and changes only what differs.
+
 The modeler package PetriNet.js, which this plugin carries, also has a `petrinetjs` command (analyze, explore, tex) for PNML files without .NET, and a library of twelve example nets.
 
 ## Fixes
@@ -58,4 +72,7 @@ switched on in the Plugins menu of the editor.
 
 Place/transition nets as in ISO/IEC 15909-1 only. `Write Analysis Result` was not
 tried in a running editor before this release: the undo step and the interplay
-with Ctrl+Z on the canvas are the first things to check.
+with Ctrl+Z on the canvas are the first things to check. Follow Plant was tried in editor
+6.4.3.8 with the drilling station example (bindings, a switch, a counter, a refused step);
+a plant step does not fire a transition the plant does not report, and a refused step is not
+forced, so later steps that depend on it are refused too.
