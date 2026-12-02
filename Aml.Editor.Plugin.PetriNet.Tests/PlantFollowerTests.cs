@@ -176,4 +176,26 @@ public class PlantFollowerTests
 
         Assert.Equal(0, follower.Steps);
     }
+
+    [Fact]
+    public void The_transitions_that_follow_no_signal_go_to_the_page_and_their_steps_are_listed()
+    {
+        var (_, net, plant) = QualityGate();
+        Value(plant, "Inspect", "false");
+        var follower = new PlantFollower(() => Noon);
+        var bindings = follower.Start(net);
+
+        var inspect = Assert.Single(bindings.Bindings).TransitionId;
+        Assert.NotEmpty(follower.Silent);
+        Assert.DoesNotContain(inspect, follower.Silent);
+
+        follower.Took(new PlantFollowed(inspect, "Inspect", 1, 0, null)
+        {
+            Session = follower.Session,
+            Settled = [new SettledStep { Id = follower.Silent[0], Name = "Approve", Count = 2 }],
+        });
+
+        Assert.Equal(["fired without a signal 2 times", "fired"], follower.Rows.Select(r => r.Result).ToArray());
+        Assert.Equal(1, follower.Steps);
+    }
 }

@@ -47,6 +47,44 @@ function whyNot(simulation, transition) {
   return short.length ? short.join('; ') : 'cannot fire in this marking';
 }
 
+/** How many steps without a signal one settling fires at most; a cycle of silent steps would go on for ever. */
+export const SETTLE_LIMIT = 100;
+
+/**
+ * Steps nobody reports. A transition that follows no signal fires by itself when it is enabled and
+ * nothing else could take its tokens: each input place feeds this transition alone. Where the
+ * net has a choice, the plant decides and nothing fires. Returns what fired, as
+ * `[{ id, name, count }]`, and whether the limit stopped it.
+ */
+export function settleSilent(simulation, elementRegistry, silentIds, limit = SETTLE_LIMIT) {
+  const fired = new Map();
+  const silent = (silentIds ?? [])
+    .map((id) => elementRegistry.get(id))
+    .filter((t) => t?.type === 'ptn:Transition' && ownsItsInputs(t));
+  let steps = 0;
+  let progress = true;
+  while (progress && steps < limit) {
+    progress = false;
+    for (const t of silent) {
+      if (steps >= limit) break;
+      if (simulation.fire(t.id)) {
+        steps++;
+        progress = true;
+        const row = fired.get(t.id) ?? { id: t.id, name: nameOf(t), count: 0 };
+        row.count++;
+        fired.set(t.id, row);
+      }
+    }
+  }
+  return { settled: [...fired.values()], capped: steps >= limit && progress };
+}
+
+/** Every input place of the transition feeds no other transition. */
+function ownsItsInputs(transition) {
+  return (transition.incoming ?? []).every((arc) =>
+    (arc.source?.outgoing ?? []).every((out) => out.target === transition));
+}
+
 /** How long a refused transition stays marked red. */
 export const DEVIATION_MS = 3000;
 export const DEVIATION_CLASS = 'ptn-deviation';

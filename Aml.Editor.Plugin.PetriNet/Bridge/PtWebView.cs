@@ -328,10 +328,10 @@ public sealed class PtWebView : IDisposable
     }
 
     /// <summary>A signal of the plant for a transition of the net, while following. Not buffered: a signal is of its moment.</summary>
-    public bool SendPlantEvent(string transition, int count, string signal, int session = 0)
+    public bool SendPlantEvent(string transition, int count, string signal, int session = 0, IReadOnlyList<string>? silent = null)
     {
         if (!IsReady || _disposed || _view.CoreWebView2 == null) return false;
-        Post(PlantEventMessage.Create(transition, count, signal, session));
+        Post(PlantEventMessage.Create(transition, count, signal, session, silent));
         return true;
     }
 
@@ -454,6 +454,8 @@ public sealed class PtWebView : IDisposable
                 {
                     NotRunning = message.NotRunning == true,
                     Session = message.Session ?? 0,
+                    Settled = message.Settled ?? Array.Empty<SettledStep>(),
+                    SettledCapped = message.SettledCapped == true,
                 });
                 break;
 

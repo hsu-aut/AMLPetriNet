@@ -201,9 +201,9 @@ public class BridgeMessageTests
     [Fact]
     public void ASignalOfThePlantIsSentAsThePageReadsIt()
     {
-        var json = JsonSerializer.Serialize(PlantEventMessage.Create("t_inspect", 3, "PartPresent", 7));
+        var json = JsonSerializer.Serialize(PlantEventMessage.Create("t_inspect", 3, "PartPresent", 7, ["t_clean"]));
 
-        Assert.Equal("""{"type":"plantEvent","transition":"t_inspect","count":3,"signal":"PartPresent","session":7}""", json);
+        Assert.Equal("""{"type":"plantEvent","transition":"t_inspect","count":3,"signal":"PartPresent","session":7,"silent":["t_clean"]}""", json);
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { followSignal } from './follow.js';
+import { followSignal, settleSilent } from './follow.js';
 
 // A stand-in for the modeler's simulation: Waiting --a1--> Inspect --a2--> Checking.
 function net(tokens) {
@@ -44,4 +44,58 @@ test('a binding to something that is no transition of the net shown is refused',
 
   assert.equal(followSignal(simulation, registry, 'waiting').reason, 'is not a transition of the net shown');
   assert.equal(followSignal(simulation, registry, 'gone').fired, 0);
+});
+
+// Two silent transitions in a row: Start --s1--> Middle --s2--> End, and a place Shared that two transitions take from.
+function chain() {
+  const marking = new Map([['start', 1], ['middle', 0], ['end', 0], ['shared', 1]]);
+  const place = (id) => ({ id, type: 'ptn:Place', businessObject: { name: id }, outgoing: [] });
+  const transition = (id) => ({ id, type: 'ptn:Transition', businessObject: { name: id }, incoming: [], outgoing: [] });
+  const elements = Object.fromEntries(['start', 'middle', 'end', 'shared'].map((id) => [id, place(id)]));
+  const link = (from, to) => {
+    const arc = { id: `${from.id}>${to.id}`, source: from, target: to, businessObject: {} };
+    from.outgoing.push(arc);
+    if (to.type === 'ptn:Transition') to.incoming.push(arc);
+  };
+  const t = Object.fromEntries(['s1', 's2', 'c1', 'c2'].map((id) => [id, transition(id)]));
+  link(elements.start, t.s1); link(t.s1, elements.middle);
+  link(elements.middle, t.s2); link(t.s2, elements.end);
+  link(elements.shared, t.c1); link(elements.shared, t.c2);
+  const inputs = { s1: ['start'], s2: ['middle'], c1: ['shared'], c2: ['shared'] };
+  const outputs = { s1: 'middle', s2: 'end' };
+  const simulation = {
+    fire(id) {
+      if (!inputs[id] || !inputs[id].every((p) => marking.get(p) >= 1)) return false;
+      inputs[id].forEach((p) => marking.set(p, marking.get(p) - 1));
+      if (outputs[id]) marking.set(outputs[id], marking.get(outputs[id]) + 1);
+      return true;
+    },
+  };
+  return { simulation, registry: { get: (id) => ({ ...elements, ...t })[id] }, marking };
+}
+
+test('silent steps fire one after the other until nothing is enabled', () => {
+  const { simulation, registry, marking } = chain();
+
+  const result = settleSilent(simulation, registry, ['s1', 's2']);
+
+  assert.deepEqual(result.settled.map((r) => [r.id, r.count]), [['s1', 1], ['s2', 1]]);
+  assert.equal(result.capped, false);
+  assert.equal(marking.get('end'), 1);
+});
+
+test('a silent step does not fire where another transition could take its tokens', () => {
+  const { simulation, registry, marking } = chain();
+
+  assert.deepEqual(settleSilent(simulation, registry, ['c1', 'c2']).settled, []);
+  assert.equal(marking.get('shared'), 1);
+});
+
+test('a cycle of silent steps stops at the limit and says so', () => {
+  const { simulation, registry } = chain();
+  simulation.fire = () => true;
+
+  const result = settleSilent(simulation, registry, ['s1'], 5);
+
+  assert.deepEqual([result.settled[0].count, result.capped], [5, true]);
 });

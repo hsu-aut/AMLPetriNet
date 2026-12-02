@@ -21,8 +21,11 @@ namespace Aml.Editor.Plugin.PetriNet.Follow;
 /// <summary>A transition of the net and the value that fires it: by a link, or by the name.</summary>
 public sealed record SignalBinding(string TransitionId, string TransitionName, InternalElementType Transition, InternalElementType Value, string How);
 
-public sealed record SignalBindingList(IReadOnlyList<SignalBinding> Bindings, IReadOnlyList<string> Problems)
+public sealed record SignalBindingList(IReadOnlyList<SignalBinding> Bindings, IReadOnlyList<string> Problems, IReadOnlyList<string>? SilentIds = null)
 {
+    /// <summary>The transitions (PNML ids) that follow no signal: the page fires them by itself where the net has no choice.</summary>
+    public IReadOnlyList<string> Silent => SilentIds ?? Array.Empty<string>();
+
     /// <summary>The bindings by the ID of the value's element.</summary>
     public ILookup<string, SignalBinding> ByValue => Bindings.ToLookup(b => b.Value.ID ?? "");
 }
@@ -61,7 +64,8 @@ public static class SignalBindings
             if (named.Count == 1) bindings.Add(new SignalBinding(t.Id, name, transition, named[0], "name"));
             else if (named.Count > 1) problems.Add($"Transition '{name}': {named.Count} values have its name; it follows none. Bind it to one with Bind Signal.");
         }
-        return new(bindings, problems);
+        var bound = bindings.Select(b => b.TransitionId).ToHashSet();
+        return new(bindings, problems, net.Transitions.Select(t => t.Id).Where(id => !bound.Contains(id)).ToList());
     }
 
     /// <summary>The elements a transition may follow: those with a Value attribute in the instance hierarchies, outside the Petri nets.</summary>

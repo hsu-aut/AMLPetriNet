@@ -21,9 +21,16 @@ public sealed class PlantFollower(Func<DateTime> now)
     private readonly List<PlantEventRow> _rows = new();
     private readonly HashSet<string> _said = new();
     private Dictionary<string, string> _names = new();
+    private IReadOnlyList<string> _silent = [];
+
+    /// <summary>The transitions that follow no signal; sent with every signal so the page can fire them where the net has no choice.</summary>
+    public IReadOnlyList<string> Silent => _silent;
 
     /// <summary>How many rows the list keeps; older ones drop out, the counts go on.</summary>
     public const int MaxRows = 5000;
+
+    /// <summary>How many steps without a signal the page fires at most around one signal (<c>SETTLE_LIMIT</c> of the page).</summary>
+    public const int SettleLimit = 100;
 
     /// <summary>The number of this following session; answers of an earlier one are not counted.</summary>
     public int Session { get; private set; }
@@ -50,6 +57,7 @@ public sealed class PlantFollower(Func<DateTime> now)
         Bindings = SignalBindings.Of(netIE);
         foreach (var problem in Bindings.Problems) Add(new PlantEventRow(now(), "", "", problem, false));
         _names = Bindings.Bindings.GroupBy(b => b.TransitionId).ToDictionary(g => g.Key, g => g.First().TransitionName);
+        _silent = Bindings.Silent;
         foreach (var value in Bindings.Bindings.Select(b => b.Value).DistinctBy(v => v.ID))
             _edges.Take(value.ID ?? "", value.Attribute["Value"]?.Value);
         return Bindings;
@@ -82,6 +90,10 @@ public sealed class PlantFollower(Func<DateTime> now)
         if (followed.Session != 0 && followed.Session != Session) return;
         var name = _names.TryGetValue(followed.Transition, out var n) ? n : followed.Transition;
         var signal = followed.Signal ?? "";
+        foreach (var step in followed.Settled)
+            Add(new PlantEventRow(now(), step.Name, "", step.Count == 1 ? "fired without a signal" : $"fired without a signal {step.Count} times", false));
+        if (followed.SettledCapped)
+            Add(new PlantEventRow(now(), "", "", $"steps without a signal stopped after {SettleLimit}: they form a cycle", false));
         if (followed.NotRunning)
         {
             Add(new PlantEventRow(now(), name, signal, "not taken: the net was not running", false));

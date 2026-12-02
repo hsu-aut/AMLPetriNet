@@ -11,8 +11,11 @@ never drilled, a sensor that skipped a step), and where the model is wrong about
 It is close to conformance checking by token replay, done live on the net in the document
 instead of on a log afterwards, with one difference: a refused step is not forced. The net
 stays where it was, so after a skipped step the later steps that depend on it are refused too.
-For the same reason every transition the plant passes through needs a signal; a step nobody
-reports holds the net up.
+A transition that follows no signal fires by itself when it is enabled and nothing else could
+take its tokens (each of its input places feeds it alone); where the net has a choice, the plant
+decides and nothing fires. These steps are listed as "fired without a signal". They settle
+around each signal that comes, so a silent step at the very start waits for the first one; a
+cycle of silent steps stops after 100 and the list says so.
 
 ## Try it without a plant
 
@@ -107,8 +110,8 @@ rows; the counts in the status line count all.
 
 | Direction | Message | Meaning |
 |---|---|---|
-| host to page | `plantEvent {transition, count, signal, session}` | the signal bound to the transition (PNML id) came `count` times (1 to 50) |
-| page to host | `followed {transition, signal, session, fired, refused, reason, notRunning}` | how often the run fired it, how often the net refused it, and why (input places that lacked tokens); `notRunning` when there was no run |
+| host to page | `plantEvent {transition, count, signal, session, silent}` | `silent` lists the transitions that follow no signal. The signal bound to the transition (PNML id) came `count` times (1 to 50) |
+| page to host | `followed {transition, signal, session, fired, refused, reason, notRunning, settled, settledCapped}` | how often the run fired it, how often the net refused it, and why (input places that lacked tokens); `notRunning` when there was no run |
 | host to page | `simulate {active: true, restart: true}` | a run starts anew at the initial marking, also when one is going |
 
 A late answer of an earlier session (by `session`) is not counted.

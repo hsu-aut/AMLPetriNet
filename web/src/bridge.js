@@ -32,7 +32,9 @@
  *   { type: 'plantEvent', transition, count, signal, session? }
  *                                  following the plant: a signal bound to the
  *                                  transition (PNML id) came count times (1 to
- *                                  50); the run fires it as often as the net
+ *                                  50, and silent: the transitions that follow no
+ *                                  signal, which fire by themselves where nothing
+ *                                  else could take their tokens); the run fires it as often as the net
  *                                  allows, a refusal marks it red for a moment.
  *                                  Always answered by one 'followed'
  *
@@ -60,7 +62,8 @@
  *                                  and count says how many were
  *   { type: 'fired', ids }        the transitions that just fired, while a run
  *                                  is going
- *   { type: 'followed', transition, signal, session, fired, refused, reason, notRunning }
+ *   { type: 'followed', transition, signal, session, fired, refused, reason, notRunning,
+ *                       settled: [{ id, name, count }], settledCapped }
  *                                  answer to 'plantEvent': how often it fired,
  *                                  how often the net refused it, and why (the
  *                                  input places that lacked tokens), else null;
@@ -72,7 +75,7 @@
 
 import { examples } from 'petrinetjs/examples.js';
 import { analysedOf, hostFindingsOf, selectionOf } from './hostMessages.js';
-import { DEVIATION_CLASS, DEVIATION_MS, followSignal } from './follow.js';
+import { DEVIATION_CLASS, DEVIATION_MS, followSignal, settleSilent } from './follow.js';
 import { exportSvg } from './svg.js';
 
 const CHANGE_DEBOUNCE_MS = 300;
@@ -281,9 +284,18 @@ export function connectBridge(modeler) {
     const count = Number.isInteger(msg.count) && msg.count > 0 ? Math.min(msg.count, 50) : 1;
     const signal = typeof msg.signal === 'string' ? msg.signal : null;
     const session = Number.isInteger(msg.session) ? msg.session : 0;
-    const result = simulating
-      ? { ...followSignal(modeler.get('simulation'), elementRegistry, transition, count), notRunning: false }
-      : { fired: 0, refused: count, reason: 'the net is not running', notRunning: true };
+    const silent = Array.isArray(msg.silent) ? msg.silent.filter((id) => typeof id === 'string') : [];
+    let result;
+    if (simulating) {
+      // Steps nobody reports settle before the signal (it may need their tokens) and after it.
+      const simulation = modeler.get('simulation');
+      const before = settleSilent(simulation, elementRegistry, silent);
+      const own = followSignal(simulation, elementRegistry, transition, count);
+      const after = settleSilent(simulation, elementRegistry, silent);
+      result = { ...own, notRunning: false, settled: [...before.settled, ...after.settled], settledCapped: before.capped || after.capped };
+    } else {
+      result = { fired: 0, refused: count, reason: 'the net is not running', notRunning: true };
+    }
     if (simulating && result.refused > 0 && elementRegistry.get(transition)?.type === 'ptn:Transition') markDeviation(transition);
     post({ type: 'followed', transition, signal, session, ...result });
   };

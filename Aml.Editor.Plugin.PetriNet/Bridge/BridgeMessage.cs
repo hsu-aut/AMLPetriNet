@@ -60,8 +60,18 @@ public class JsToHostMessage
     [JsonPropertyName("refused")] public int? Refused { get; set; }
     [JsonPropertyName("reason")] public string? Reason { get; set; }
     [JsonPropertyName("notRunning")] public bool? NotRunning { get; set; }
+    [JsonPropertyName("settled")] public SettledStep[]? Settled { get; set; }
+    [JsonPropertyName("settledCapped")] public bool? SettledCapped { get; set; }
     [JsonPropertyName("session")] public int? Session { get; set; }
     [JsonPropertyName("restart")] public bool? Restart { get; set; }
+}
+
+/// <summary>A transition that followed no signal and fired by itself while following, with how often.</summary>
+public sealed class SettledStep
+{
+    [JsonPropertyName("id")] public string Id { get; set; } = "";
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("count")] public int Count { get; set; }
 }
 
 /// <summary>One of the classic nets the page offers: what to show in a menu, and the PNML to import.</summary>
@@ -112,8 +122,8 @@ public static class JsMessageType
 /// </summary>
 public static class PlantEventMessage
 {
-    public static object Create(string transition, int count, string signal, int session = 0) =>
-        new { type = JsMessageType.PlantEvent, transition, count, signal, session };
+    public static object Create(string transition, int count, string signal, int session = 0, IReadOnlyList<string>? silent = null) =>
+        new { type = JsMessageType.PlantEvent, transition, count, signal, session, silent = silent ?? Array.Empty<string>() };
 }
 
 /// <summary>What the run made of a signal: fired how often, refused how often, and why (input places that lacked tokens).</summary>
@@ -124,6 +134,12 @@ public sealed record PlantFollowed(string Transition, string? Signal, int Fired,
 
     /// <summary>The following session the signal was sent in, so that a late answer is not counted in the next one.</summary>
     public int Session { get; init; }
+
+    /// <summary>Transitions that follow no signal and fired by themselves around this one, since nothing else could take their tokens.</summary>
+    public IReadOnlyList<SettledStep> Settled { get; init; } = Array.Empty<SettledStep>();
+
+    /// <summary>The limit stopped the silent steps: a cycle of them.</summary>
+    public bool SettledCapped { get; init; }
 }
 
 /// <summary>
