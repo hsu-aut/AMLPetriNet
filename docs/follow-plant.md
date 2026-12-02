@@ -9,8 +9,9 @@ does not allow at that moment is a deviation, and the net says which place lacke
 shows two things: where the plant leaves its intended sequence (a part counted out that was
 never drilled, a sensor that skipped a step), and where the model is wrong about the plant.
 It is close to conformance checking by token replay, done live on the net in the document
-instead of on a log afterwards, with one difference: a refused step is not forced. The net
-stays where it was, so after a skipped step the later steps that depend on it are refused too.
+instead of on a log afterwards, with one difference: by default a refused step is not forced. The net
+stays where it was, so after a skipped step the later steps that depend on it are refused too
+(see Force Deviating Steps below).
 A transition that follows no signal fires by itself when it is enabled and nothing else could
 take its tokens (each of its input places feeds it alone); where the net has a choice, the plant
 decides and nothing fires. A transition without input places and one that gives back all it
@@ -29,8 +30,8 @@ adds those it makes, the tokens it lacked are counted as missing, and the list s
 `forced, 1 token missing`. The net then goes on where the plant went. The status line adds the
 sum of the missing tokens. This is conformance checking by token replay; the missing tokens
 tell how far the plant went from the net. A forced run no longer shows what the model allows,
-so a forced marking cannot be taken back step by step: Stop Following and start again to begin
-at the initial marking.
+so a forced step clears the run's history: the steps before it can no longer be stepped back
+either. Stop Following and start again to begin at the initial marking.
 
 ## Try it without a plant
 

@@ -10,10 +10,11 @@
 
 const nameOf = (element) => element?.businessObject?.name || element?.id || '?';
 
-/** The weight of an arc as the modeler reads it: a positive whole number, 1 when unreadable. */
+/** The weight of an arc as the net reads it (`Number`, as PetriNet.js does): a positive whole number, 1 when unreadable. */
 function weightOf(arc) {
-  const n = Number.parseInt(arc?.businessObject?.inscription ?? '', 10);
-  return Number.isFinite(n) && n > 0 ? n : 1;
+  const raw = arc?.businessObject?.inscription;
+  const n = raw === undefined || raw === null || raw === '' ? 1 : Number(raw);
+  return Number.isInteger(n) && n > 0 ? n : 1;
 }
 
 /**
@@ -25,7 +26,7 @@ function weightOf(arc) {
 export function followSignal(simulation, elementRegistry, transitionId, count = 1, { force = false } = {}) {
   const transition = elementRegistry.get(transitionId);
   if (!transition || transition.type !== 'ptn:Transition') {
-    return { fired: 0, refused: count, reason: 'is not a transition of the net shown' };
+    return { fired: 0, refused: count, reason: 'is not a transition of the net shown', missing: 0 };
   }
   let fired = 0;
   let reason = null;

@@ -157,3 +157,12 @@ test('without force a refused step leaves the net where it was', () => {
   assert.equal(followSignal(simulation, registry, 'inspect').missing, 0);
   assert.equal(marking.get('waiting'), 1);
 });
+
+test('an arc weight is read as the net reads it', () => {
+  const { simulation, registry, marking } = net(1);
+  registry.get('inspect').incoming[0].businessObject.inscription = '0x3';
+  simulation.marking = new Map(marking);
+  simulation.setMarking = (m) => { for (const [k, v] of m) marking.set(k, v); return true; };
+
+  assert.equal(forceFire(simulation, registry.get('inspect')), 2);
+});
