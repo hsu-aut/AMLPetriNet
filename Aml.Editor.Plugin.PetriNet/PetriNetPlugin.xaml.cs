@@ -122,6 +122,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
 
         PluginLog.Init();
         PluginLog.DebugEnabled = _settings.DebugLogging;
+        LibraryLocations.Current = _settings.LibraryLocations;
         PluginLog.OnLine += OnDiagnosticsLine;
         var version = typeof(PetriNetPlugin).Assembly.GetName().Version?.ToString(3) ?? "?";
         PluginLog.Info($"Plugin v{version} constructing. Log file: {PluginLog.FilePath}");
@@ -1582,6 +1583,9 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
 
         PluginLog.Debug("Theme changed to " + name);
     }
+
+    private void LibrariesItem_Click(object sender, RoutedEventArgs e) =>
+        new LibrariesDialog(_settings, _document, Window.GetWindow(this)).ShowDialog();
 
     private void DebugToggle_Changed(object sender, RoutedEventArgs e)
     {

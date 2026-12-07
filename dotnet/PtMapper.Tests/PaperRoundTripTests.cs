@@ -142,7 +142,7 @@ public class PaperRoundTripTests
 
         var references = doc.CAEXFile.ExternalReference.ToDictionary(r => r.Alias, r => r.Path);
         Assert.Equal("ISO_PT_DomainLibrary_v0.3.aml", references["ISO_PT_DomainLibrary"]);
-        Assert.Equal("OMG_DD_AttributeTypeLib_v0.1.aml", references["OMG_DD"]);
+        Assert.Equal(LibraryLocations.Default.DiagramInterchange, references["OMG_DD"]);
 
         // The arc encoding of the ISO_PT library: an arc is an element of its
         // own with two interfaces, and each connection is two InternalLinks.

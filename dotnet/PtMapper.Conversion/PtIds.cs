@@ -43,7 +43,8 @@ public static class PtIds
         bytes[7] = (byte)((bytes[7] & 0x0F) | 0x50);
         bytes[8] = (byte)((bytes[8] & 0x3F) | 0x80);
 
-        return new Guid(bytes).ToString("B");
+        // No braces: the AML Editor and Aml.Engine write the bare GUID (Drath, 2026-12-07).
+        return new Guid(bytes).ToString("D");
     }
 
     public static string Element(string pnmlId) => For("element", pnmlId);
@@ -56,10 +57,16 @@ public static class PtIds
     /// imported twice yielded duplicate xs:IDs, and removing an arc in one copy
     /// took the other copy's links with it.
     /// </summary>
-    public static string Interface(string ownerCaexId, string interfaceName) => For("interface", ownerCaexId, interfaceName);
+    public static string Interface(string ownerCaexId, string interfaceName) => For("interface", Bare(ownerCaexId), interfaceName);
 
     /// <summary>Id for a link, derived from the arc element's CAEX id for the same reason.</summary>
-    public static string Link(string arcCaexId, string side) => For("link", arcCaexId, side);
+    public static string Link(string arcCaexId, string side) => For("link", Bare(arcCaexId), side);
+
+    /// <summary>
+    /// An id without braces. The derived ids of interfaces and links take their seed from the owner's id, and the
+    /// same element must give the same ones whether a document still has its id in braces or not.
+    /// </summary>
+    private static string Bare(string id) => id.Length > 2 && id[0] == '{' && id[^1] == '}' ? id[1..^1] : id;
 
     public static string Net(string netId) => For("net", netId);
 

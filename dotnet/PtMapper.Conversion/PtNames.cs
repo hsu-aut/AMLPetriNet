@@ -123,11 +123,8 @@ public static class AmlBase
     public const string Alias = "AutomationMLBaseLibrariesAMLEd22_11_0";
 
     /// <summary>
-    /// A file name, resolved by AML tools through their library search path.
-    /// Not a URL: the path is copied into every document the mapper writes, and
-    /// a share link with an access token in it would travel with every file.
-    /// The AutomationML Editor loads no referenced document in any form anyway;
-    /// it takes the base libraries from its library manager.
+    /// The file name of the base libraries. What a document is written with is
+    /// <see cref="LibraryLocations"/>: a full address, as Drath asked (2026-12-07).
     /// </summary>
     public const string Path = "AutomationML_Base_Libraries_AMLEd2_2.11.0.aml";
 

@@ -244,6 +244,20 @@ Layout uses the `OMG_DD_AttributeTypeLib`: `ViewInformation` on nodes,
 `Waypoint_1..n` on arcs, `PortCoordinate` on arc interfaces and `LabelOffset`
 for moved labels. Nodes without a position are arranged when a net is loaded.
 
+### Libraries and IDs
+
+Ids are written as the bare GUID, as the AML Editor and Aml.Engine write them, not in braces.
+A document written before keeps its ids; **Net ▾ › Libraries and IDs...** renames them on request
+(one step of the editor's undo), together with the links and `refObj` values that point at them. An id
+whose bare form is already in use stays and is listed.
+
+A document points at three libraries by a full address: the AutomationML base libraries and
+ObjectReferences on the server of the AutomationML e.V., and the OMG DD library on
+`https://aml.fpbjs.net/`. The same dialog sets the three addresses for what is written from now on
+(stored in the plugin's `settings.json`) and, on request, in the open document. An empty box means the
+default. Where the net is embedded in a document that carries ObjectReferences and the OMG library itself, no
+reference to them is written.
+
 ## Checks
 
 | Rule | Check |

@@ -32,9 +32,9 @@ public static class PtLibraries
         // created here: a document that already carries them keeps its layout.
         var fresh = caex.SystemUnitClassLib[PtNames.SystemUnitClassLib] == null;
 
-        // The AML base libraries stay a reference by file name. Every AML tool
-        // knows them, and inlining them would dwarf the document.
-        EnsureExternalReference(caex, AmlBase.Alias, AmlBase.Path);
+        // The AML base libraries stay a reference, by the address the settings give.
+        // Every AML tool knows them, and inlining them would dwarf the document.
+        EnsureExternalReference(caex, AmlBase.Alias, LibraryLocations.Current.AmlBase);
 
         EnsureInterfaceClassLib(caex);
         EnsureRoleClassLib(caex);
@@ -49,8 +49,8 @@ public static class PtLibraries
         }
         else
         {
-            EnsureExternalReference(caex, ObjectReferencesLibrary.Alias, ObjectReferencesLibrary.FileName);
-            EnsureExternalReference(caex, DiagramInterchangeLibrary.Alias, DiagramInterchangeLibrary.FileName);
+            EnsureExternalReference(caex, ObjectReferencesLibrary.Alias, LibraryLocations.Current.ObjectReferences);
+            EnsureExternalReference(caex, DiagramInterchangeLibrary.Alias, LibraryLocations.Current.DiagramInterchange);
         }
     }
 
@@ -97,8 +97,8 @@ public static class PtLibraries
 
     private static string FileNameFor(string alias) =>
         alias == DiagramInterchangeLibrary.Alias
-            ? DiagramInterchangeLibrary.FileName
-            : ObjectReferencesLibrary.FileName;
+            ? LibraryLocations.Current.DiagramInterchange
+            : LibraryLocations.Current.ObjectReferences;
 
     /// <summary>
     /// Removes an alias prefix from the class paths inside the ISO_PT libraries.

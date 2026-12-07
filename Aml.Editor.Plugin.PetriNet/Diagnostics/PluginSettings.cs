@@ -36,6 +36,18 @@ public sealed class PluginSettings
     /// </summary>
     [JsonPropertyName("follow_selection")] public bool FollowSelection { get; set; } = true;
 
+    /// <summary>
+    /// Where the documents this plugin writes say the libraries can be found. Null or empty means the default
+    /// of <see cref="PtMapper.Conversion.LibraryLocations"/>.
+    /// </summary>
+    [JsonPropertyName("library_aml_base")] public string? LibraryAmlBase { get; set; }
+    [JsonPropertyName("library_object_references")] public string? LibraryObjectReferences { get; set; }
+    [JsonPropertyName("library_diagram_interchange")] public string? LibraryDiagramInterchange { get; set; }
+
+    /// <summary>The addresses as <see cref="PtMapper.Conversion.LibraryLocations"/> reads them.</summary>
+    public PtMapper.Conversion.LibraryLocations LibraryLocations =>
+        new PtMapper.Conversion.LibraryLocations(LibraryAmlBase ?? "", LibraryObjectReferences ?? "", LibraryDiagramInterchange ?? "").Resolved();
+
     [JsonPropertyName("debug_logging")] public bool DebugLogging { get; set; }
 
     private static readonly object Gate = new();

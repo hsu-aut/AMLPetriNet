@@ -58,7 +58,7 @@ public class IdentityTests
         // entirely. Assert on the rendered form, which is what lands in the file.
         var text = PtIds.Element("p1");
 
-        Assert.StartsWith("{", text);
+        Assert.DoesNotContain("{", text);
         var guid = Guid.Parse(text);
         var fields = guid.ToString("D").Split('-');
 

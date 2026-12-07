@@ -53,6 +53,12 @@ for CI. An analysis, a run and the state space still never write by themselves.
 - **Faster Update.** An Update of a net of 1200 elements took minutes and takes about a second,
   in one undo step, and changes only what differs.
 
+- **Ids without braces, libraries by address.** New documents carry the GUID without braces, as the
+  AML Editor writes it, and point at the base libraries, ObjectReferences and the OMG DD library by a full
+  address. **Libraries and IDs...** in the Net menu sets the three addresses (also in the open document) and
+  renames the ids of an older document to the form without braces on request. The example documents are
+  written this way.
+
 The modeler package PetriNet.js, which this plugin carries, also has a `petrinetjs` command (analyze, explore, tex) for PNML files without .NET, and a library of twelve example nets.
 
 ## Fixes

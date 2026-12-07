@@ -118,6 +118,9 @@
                                           Header="Write Analysis Result"
                                           ToolTip="Analyse the net and write what was found (class, bounded, live, deadlock free, sound) into the document, as the attribute AnalysisResult of the net. Ctrl+Z in the editor removes it."/>
                                 <Separator/>
+                                <MenuItem Header="Libraries and IDs..."
+                                          ToolTip="Where the documents say the libraries are, and the ids without braces."
+                                          Click="LibrariesItem_Click"/>
                                 <MenuItem Header="Export PNML..."
                                           ToolTip="Save the current net as a PNML file (ISO/IEC 15909-2)."
                                           Click="ExportButton_Click"/>
