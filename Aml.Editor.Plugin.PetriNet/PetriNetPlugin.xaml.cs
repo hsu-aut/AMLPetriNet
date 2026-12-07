@@ -782,7 +782,8 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
 
         if (!string.IsNullOrEmpty(_hierarchyId))
         {
-            var byId = hierarchies.FirstOrDefault(ih => ih.ID == _hierarchyId);
+            var byId = hierarchies.FirstOrDefault(ih => CaexIds.Normalize(ih.ID) == CaexIds.Normalize(_hierarchyId) && ih.Name == _hierarchyName)
+                ?? hierarchies.FirstOrDefault(ih => CaexIds.Normalize(ih.ID) == CaexIds.Normalize(_hierarchyId));
             if (byId != null)
             {
                 // Follow a rename rather than fighting it.
@@ -915,7 +916,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
     }
 
     private static bool Denotes(NetChoice choice, InstanceHierarchyType hierarchy) =>
-        string.Equals(choice.HierarchyId, hierarchy.ID, StringComparison.Ordinal)
+        string.Equals(CaexIds.Normalize(choice.HierarchyId), CaexIds.Normalize(hierarchy.ID), StringComparison.Ordinal)
         && string.Equals(choice.HierarchyName, hierarchy.Name, StringComparison.Ordinal);
 
     private void NetSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1585,7 +1586,15 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
     }
 
     private void LibrariesItem_Click(object sender, RoutedEventArgs e) =>
-        new LibrariesDialog(_settings, _document, Window.GetWindow(this)).ShowDialog();
+        new LibrariesDialog(_settings, _document, Window.GetWindow(this), RebindAfterIdRename).ShowDialog();
+
+    /// <summary>The ids of the hierarchies changed under us: bind again to the same hierarchy and show its nets anew.</summary>
+    private void RebindAfterIdRename()
+    {
+        var current = CurrentHierarchy();
+        if (current != null) BindHierarchy(current);
+        RefreshNetChoices();
+    }
 
     private void DebugToggle_Changed(object sender, RoutedEventArgs e)
     {

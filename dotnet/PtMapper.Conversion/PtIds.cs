@@ -141,9 +141,10 @@ public sealed class CaexIdSpace : IIdSpace
         foreach (var attribute in root.DescendantsAndSelf().Attributes("ID"))
         {
             var value = attribute.Value;
-            if (!string.IsNullOrEmpty(value)) _taken.Add(value);
+            if (!string.IsNullOrEmpty(value)) _taken.Add(CaexIds.Normalize(value));
         }
     }
 
-    public bool Claim(string id) => _taken.Add(id);
+    /// <summary>Braces do not make an id another one: {h} and h are taken together.</summary>
+    public bool Claim(string id) => _taken.Add(CaexIds.Normalize(id));
 }

@@ -17,14 +17,16 @@ internal sealed class LibrariesDialog : Window
 {
     private readonly PluginSettings _settings;
     private readonly CAEXDocument? _document;
+    private readonly Action? _idsRenamed;
     private readonly TextBox _amlBase = Box();
     private readonly TextBox _objectReferences = Box();
     private readonly TextBox _diagramInterchange = Box();
     private readonly TextBlock _note = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
 
-    public LibrariesDialog(PluginSettings settings, CAEXDocument? document, Window? owner)
+    public LibrariesDialog(PluginSettings settings, CAEXDocument? document, Window? owner, Action? idsRenamed = null)
     {
         _settings = settings;
+        _idsRenamed = idsRenamed;
         _document = document;
         Title = "Libraries and IDs";
         Owner = owner;
@@ -124,6 +126,7 @@ internal sealed class LibrariesDialog : Window
 
         BraceRemoval result = null!;
         EditorUndo.Transaction(_document, "Remove braces from ids", () => result = CaexIds.RemoveBraces(_document));
+        if (result.Renamed > 0) _idsRenamed?.Invoke();
         _note.Text = $"{result.Renamed} id(s) renamed."
             + (result.Kept.Count > 0 ? $" {result.Kept.Count} stayed, because the form without braces is already in use: {string.Join(", ", result.Kept.Take(3))}." : "")
             + " Save the document in the editor to keep it.";

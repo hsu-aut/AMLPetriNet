@@ -177,6 +177,9 @@ public static class SignalBindings
     {
         if (string.IsNullOrEmpty(side)) return null;
         if (doc.FindByID(side, true, null) is ExternalInterfaceType byId) return byId;
+        // The engine's index may not know an id renamed by editing the XML (Remove braces) until the file is loaded again.
+        var scanned = ScanInterface(doc, side);
+        if (scanned != null) return scanned;
         var colon = side.LastIndexOf(':');
         if (colon <= 0) return null;
         // An ID may carry braces of its own ({guid}); the bracketed form [ID]:[Name] wraps it once more.
@@ -185,4 +188,10 @@ public static class SignalBindings
             ?? doc.FindByID(raw.Trim('[', ']', '{', '}'), true, null)) as InternalElementType;
         return owner?.ExternalInterface.FirstOrDefault(i => i.Name == side[(colon + 1)..].Trim('[', ']'));
     }
+
+    private static ExternalInterfaceType? ScanInterface(CAEXDocument doc, string id) =>
+        doc.CAEXFile.InstanceHierarchy
+            .SelectMany(ih => ih.Descendants<InternalElementType>())
+            .SelectMany(e => e.ExternalInterface)
+            .FirstOrDefault(i => string.Equals(i.ID, id, StringComparison.OrdinalIgnoreCase));
 }

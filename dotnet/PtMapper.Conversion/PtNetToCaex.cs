@@ -78,10 +78,10 @@ public static class PtNetToCaex
         // Stamped so a consumer can find this hierarchy again after a rename.
         // Distinct, because two hierarchies may legitimately share a base name.
         var taken = new HashSet<string>(
-            doc.CAEXFile.InstanceHierarchy.Select(h => h.ID ?? "").Where(id => id.Length > 0),
-            StringComparer.Ordinal);
+            doc.CAEXFile.InstanceHierarchy.Select(h => CaexIds.Normalize(h.ID)).Where(id => id.Length > 0),
+            StringComparer.OrdinalIgnoreCase);
         var candidate = PtIds.Hierarchy(name);
-        for (var ordinal = 2; !taken.Add(candidate); ordinal++)
+        for (var ordinal = 2; !taken.Add(CaexIds.Normalize(candidate)); ordinal++)
             candidate = PtIds.Hierarchy($"{name}#{ordinal}");
         ih.ID = candidate;
 

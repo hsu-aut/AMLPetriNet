@@ -63,7 +63,8 @@ public class BareIdsTests
 
         Assert.True(result.Renamed > 0);
         Assert.Empty(result.Kept);
-        Assert.DoesNotMatch(Braced, braced.CAEXFile.Node.ToString());
+        // The hierarchies of the mapper are rewritten; class libraries keep their ids.
+        Assert.DoesNotMatch(Braced, braced.CAEXFile.InstanceHierarchy[0].Node.ToString());
         Assert.Equal(0, CaexIds.CountRemovable(braced));
     }
 
@@ -117,5 +118,60 @@ public class BareIdsTests
 
         Assert.Equal(PtIds.Interface(owner, "Source"), PtIds.Interface("{" + owner + "}", "Source"));
         Assert.Equal(PtIds.Link(owner, "source"), PtIds.Link("{" + owner + "}", "source"));
+    }
+
+    [Fact]
+    public void A_new_id_does_not_sit_beside_the_same_id_in_braces()
+    {
+        var braced = BraceAll(PtNetToCaex.Convert(Net()));
+        var oldHierarchy = braced.CAEXFile.InstanceHierarchy[0].ID!;
+        Assert.StartsWith("{", oldHierarchy);
+
+        var again = PtNetToCaex.AppendInto(braced, Net());
+
+        Assert.NotEqual(CaexIds.Normalize(oldHierarchy), CaexIds.Normalize(again.ID));
+        var space = new CaexIdSpace(braced);
+        Assert.False(space.Claim(CaexIds.Normalize(oldHierarchy)));
+        Assert.False(space.Claim("{" + CaexIds.Normalize(oldHierarchy) + "}"));
+    }
+
+    [Fact]
+    public void Only_the_petri_hierarchies_are_renamed_but_references_move_everywhere()
+    {
+        var braced = BraceAll(PtNetToCaex.Convert(Net()));
+        var petri = braced.CAEXFile.InstanceHierarchy[0];
+        var foreign = braced.CAEXFile.InstanceHierarchy.Append("Foreign");
+        foreign.ID = "{11111111-2222-3333-4444-555555555555}";
+        var element = foreign.InternalElement.Append("Thing");
+        element.ID = "{66666666-7777-8888-9999-000000000000}";
+        element.Attribute.Append("refObj").Value = petri.InternalElement[0].ID;   // braced id of a Petri element
+        var before = CaexIds.CountRemovable(braced);
+
+        var result = CaexIds.RemoveBraces(braced);
+
+        Assert.Equal(before, result.Renamed);
+        Assert.Equal("{11111111-2222-3333-4444-555555555555}", foreign.ID);
+        Assert.Equal("{66666666-7777-8888-9999-000000000000}", element.ID);
+        Assert.Equal(petri.InternalElement[0].ID, element.Attribute["refObj"]!.Value);
+        Assert.DoesNotContain('{', petri.InternalElement[0].ID);
+    }
+
+    [Fact]
+    public void The_count_is_what_the_rewrite_renames()
+    {
+        var doc = PtNetToCaex.Convert(Net());
+        var net = doc.CAEXFile.InstanceHierarchy[0].InternalElement[0];
+        var braced = BraceAll(doc);
+        var netBraced = braced.CAEXFile.InstanceHierarchy[0].InternalElement[0];
+        var other = netBraced.InternalElement[1];
+        // The bare form of this one is in use elsewhere: it stays, so it must not be counted.
+        netBraced.InternalElement[0].ID = CaexIds.Normalize(netBraced.InternalElement[0].ID);
+        other.ID = "{" + CaexIds.Normalize(netBraced.InternalElement[0].ID) + "}";
+
+        var count = CaexIds.CountRemovable(braced);
+        var result = CaexIds.RemoveBraces(braced);
+
+        Assert.Equal(count, result.Renamed);
+        Assert.Single(result.Kept);
     }
 }
