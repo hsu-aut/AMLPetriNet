@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using Aml.Editor.Plugin.PetriNet.Bridge;
 using Aml.Editor.Plugin.PetriNet.Diagnostics;
@@ -38,17 +39,21 @@ internal sealed class LibrariesDialog : Window
             Text = "A document written by this plugin points at these libraries by the address below. An empty box means the default.",
             TextWrapping = TextWrapping.Wrap,
         });
+        AutomationProperties.SetAutomationId(_amlBase, "AmlBaseBox");
+        AutomationProperties.SetAutomationId(_objectReferences, "ObjectReferencesBox");
+        AutomationProperties.SetAutomationId(_diagramInterchange, "DiagramInterchangeBox");
+        AutomationProperties.SetAutomationId(_note, "ResultText");
         AddRow(panel, "AutomationML base libraries", _amlBase);
         AddRow(panel, "ObjectReferences (refObj)", _objectReferences);
         AddRow(panel, "Diagram interchange (OMG DD)", _diagramInterchange);
         Fill(_settings.LibraryLocations);
 
         var buttons = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
-        buttons.Children.Add(Button("Save", Save));
-        buttons.Children.Add(Button("Defaults", () => Fill(LibraryLocations.Default)));
-        buttons.Children.Add(Button("Set in this document", SetInDocument, _document != null));
-        buttons.Children.Add(Button("Remove braces from ids", RemoveBraces, _document != null));
-        buttons.Children.Add(Button("Close", Close));
+        buttons.Children.Add(Button("Save", Save, id: "SaveLibrariesButton"));
+        buttons.Children.Add(Button("Defaults", () => Fill(LibraryLocations.Default), id: "DefaultsButton"));
+        buttons.Children.Add(Button("Set in this document", SetInDocument, _document != null, "ApplyLocationsButton"));
+        buttons.Children.Add(Button("Remove braces from ids", RemoveBraces, _document != null, "RemoveBracesButton"));
+        buttons.Children.Add(Button("Close", Close, id: "CloseLibrariesButton"));
         panel.Children.Add(buttons);
         panel.Children.Add(_note);
         Content = panel;
@@ -63,9 +68,10 @@ internal sealed class LibrariesDialog : Window
         panel.Children.Add(box);
     }
 
-    private static Button Button(string text, Action click, bool enabled = true)
+    private static Button Button(string text, Action click, bool enabled = true, string? id = null)
     {
         var button = new Button { Content = text, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(10, 3, 10, 3), IsEnabled = enabled };
+        if (id != null) AutomationProperties.SetAutomationId(button, id);
         button.Click += (_, _) => click();
         return button;
     }
