@@ -83,6 +83,33 @@ public class UpdateInPlaceTests
         Assert.Equal("9", after.Attribute[PtNames.Attributes.InitialMarking]?.Value);
     }
 
+    /// <summary>
+    /// The MPS 500 soft PLC reads Condition (transitions) and Actions (places) as plain strings; they must
+    /// survive an edit of the net, a rename, a move and a save to text and back.
+    /// </summary>
+    [Fact]
+    public void ConditionAndActionsSurviveEditsAndASave()
+    {
+        var (doc, ih) = Seeded();
+        const string condition = "T#2500ms & !STATION_1B1";
+        const string actions = "STATION_1M1,STATION_1M2";
+        var transition = Element(ih, "t1");
+        var c = transition.Attribute.Append("Condition"); c.AttributeDataType = "xs:string"; c.Value = condition;
+        var a = Element(ih, "p1").Attribute.Append("Actions"); a.AttributeDataType = "xs:string"; a.Value = actions;
+
+        var changed = Net(marking: 3);
+        changed.Places[0].Name = "Renamed";
+        changed.Transitions[0].Bounds = new PtBounds(300, 200, 50, 50);
+        PtNetUpdater.UpdateInPlace(doc, ih, changed);
+        var reloaded = CAEXDocument.LoadFromString(doc.CAEXFile.Node.ToString());
+        PtNetUpdater.UpdateInPlace(reloaded, reloaded.CAEXFile.InstanceHierarchy[0], changed);
+
+        var rih = reloaded.CAEXFile.InstanceHierarchy[0];
+        Assert.Equal(condition, Element(rih, "t1").Attribute["Condition"]?.Value);
+        Assert.Equal(actions, Element(rih, "p1").Attribute["Actions"]?.Value);
+        Assert.Equal("Renamed", Element(rih, "p1").Name);
+    }
+
     [Fact]
     public void AUsersOwnInterfaceAndLinkSurvive()
     {
