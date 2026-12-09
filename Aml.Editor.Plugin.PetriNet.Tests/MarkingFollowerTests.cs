@@ -112,4 +112,64 @@ public class MarkingFollowerTests
 
         Assert.Empty(follower.Take([new ValueChange("someone-else", "Value", "5")]));
     }
+
+    [Fact]
+    public void An_interface_linked_to_two_values_follows_the_first_and_says_so()
+    {
+        var (_, net, plant, places) = QualityGate();
+        Mark(net, plant, "A", "1", places[0]);
+        var second = plant.InternalElement.Append("B");
+        second.Attribute.Append("Value").Value = "9";
+        var side = Signal(second, "Marking");
+        var own = CaexToPtNet.FindElement(net, places[0])!.ExternalInterface.First(i => i.Name == MarkingBindings.InterfaceName);
+        var link = plant.InternalLink.Append("second");
+        link.RefPartnerSideA = own.ID;
+        link.RefPartnerSideB = side.ID;
+        var follower = new MarkingFollower(() => Noon);
+
+        var now = follower.Start(net);
+
+        Assert.Equal([new PlaceMarking(places[0], 1)], now);
+        Assert.Contains(follower.Bindings.Problems, p => p.Contains("more than one value"));
+    }
+
+    [Fact]
+    public void A_place_with_two_linked_interfaces_is_bound_once()
+    {
+        var (_, net, plant, places) = QualityGate();
+        Mark(net, plant, "A", "1", places[0]);
+        Mark(net, plant, "B", "2", places[0]);
+        var follower = new MarkingFollower(() => Noon);
+
+        follower.Start(net);
+
+        Assert.Single(follower.Bindings.Bindings);
+        Assert.Contains(follower.Bindings.Problems, p => p.Contains("more than one"));
+    }
+
+    [Fact]
+    public void A_too_large_number_is_listed_and_the_list_is_a_table()
+    {
+        var (_, net, plant, places) = QualityGate();
+        var value = Mark(net, plant, "Ready", "1", places[0]);
+        var follower = new MarkingFollower(() => Noon);
+        follower.Start(net);
+
+        Assert.Empty(follower.Take([new ValueChange(value.ID, "Value", "2000000")]));
+
+        Assert.Contains("no marking", follower.Csv());
+        Assert.StartsWith("Time;Place;Value;Result;Deviation", follower.Csv());
+    }
+
+    [Fact]
+    public void The_marking_held_can_be_sent_again()
+    {
+        var (_, net, plant, places) = QualityGate();
+        var value = Mark(net, plant, "Ready", "1", places[0]);
+        var follower = new MarkingFollower(() => Noon);
+        follower.Start(net);
+        follower.Take([new ValueChange(value.ID, "Value", "4")]);
+
+        Assert.Equal([new PlaceMarking(places[0], 4)], follower.Current());
+    }
 }

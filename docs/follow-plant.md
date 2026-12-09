@@ -50,6 +50,11 @@ Each place has its own link. Places of different nets that are one place (a fusi
 the plugin does not merge anything by a `Fusion` attribute. A place without a link keeps its marking and the list
 says so. Other places of the net keep the initial marking until their value says otherwise.
 
+A value is read as a whole number from 0 to 1,000,000 without a sign or decimal point ("3", not "3.0" or "+3"); an OPC UA
+node that delivers a float must be published as an integer. A step fired by hand on the canvas puts the plant's marking back
+at once; a reset of the run on the canvas does not, the next change of a value does. A place linked to two values follows the
+first and the list says so. Links of CAEX 2.15 ("ElementID:InterfaceName") are not read, the interface needs an ID.
+
 Start it in the Net menu. The run starts at the initial marking and takes over the value of each bound place at
 once; later changes of a value set that place. A value that is no whole number, 0 or more, is listed and the place
 keeps its last marking. Following ends as it does for Follow Plant (see below), and the document is not changed.

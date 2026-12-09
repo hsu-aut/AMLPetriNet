@@ -4,6 +4,7 @@
 // cannot make the net drift.
 
 using System.Globalization;
+using System.Text;
 using Aml.Engine.CAEX;
 
 namespace Aml.Editor.Plugin.PetriNet.Follow;
@@ -18,6 +19,7 @@ public sealed class MarkingFollower(Func<DateTime> now)
     private readonly HashSet<string> _said = new();
 
     public const int MaxRows = PlantFollower.MaxRows;
+    public const int MaxTokens = 1_000_000;
 
     /// <summary>The number of this following session; answers of an earlier one are not counted.</summary>
     public int Session { get; private set; }
@@ -48,6 +50,9 @@ public sealed class MarkingFollower(Func<DateTime> now)
         }
         return all;
     }
+
+    /// <summary>The marking of every bound place as held now: sent again when the run on the page was changed by hand.</summary>
+    public IReadOnlyList<PlaceMarking> Current() => _held.Select(h => new PlaceMarking(h.Key, h.Value)).ToList();
 
     /// <summary>The places whose marking changed with these changes of the document.</summary>
     public IReadOnlyList<PlaceMarking> Take(IEnumerable<ValueChange> changes)
@@ -81,10 +86,23 @@ public sealed class MarkingFollower(Func<DateTime> now)
     private int? Read(MarkingBinding b, string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
-        if (uint.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n <= 1_000_000) return (int)n;
+        if (uint.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n <= MaxTokens) return (int)n;
         if (_said.Add(b.Value.ID ?? b.PlaceId))
-            Add(new PlantEventRow(now(), b.PlaceName, b.Value.Name, $"'{text.Trim()}' is no marking (a whole number, 0 or more); the place keeps its last marking", true));
+            Add(new PlantEventRow(now(), b.PlaceName, b.Value.Name,
+                $"'{text.Trim()}' is no marking (a whole number from 0 to {MaxTokens}, written without a sign or a decimal point); the place keeps its last marking", true));
         return null;
+    }
+
+    /// <summary>The list as a table: semicolons, invariant time.</summary>
+    public string Csv()
+    {
+        var text = new StringBuilder("Time;Place;Value;Result;Deviation\r\n");
+        static string Cell(string s) => s.Contains(';') || s.Contains('"') ? "\"" + s.Replace("\"", "\"\"") + "\"" : s;
+        foreach (var r in _rows)
+            text.Append(r.Time.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)).Append(';')
+                .Append(Cell(r.Transition)).Append(';').Append(Cell(r.Signal)).Append(';').Append(Cell(r.Result)).Append(';')
+                .Append(r.Deviation ? "yes" : "no").Append("\r\n");
+        return text.ToString();
     }
 
     private void Add(PlantEventRow row)

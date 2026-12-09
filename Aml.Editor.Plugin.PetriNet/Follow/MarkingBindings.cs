@@ -42,7 +42,9 @@ public static class MarkingBindings
         {
             if (CaexToPtNet.FindElement(netIE, place.Id) is not { } element) continue;
             foreach (var i in element.ExternalInterface.Where(i => i.Name == InterfaceName && SignalBindings.IsSignal(i)))
-                if (!string.IsNullOrEmpty(i.ID)) owners[i.ID] = (place.Id, place.Name ?? element.Name, element);
+                if (string.IsNullOrEmpty(i.ID)) problems.Add($"Place '{place.Name ?? element.Name}': its {InterfaceName} interface has no ID, so no link can name it.");
+                else if (owners.TryGetValue(i.ID, out var first)) problems.Add($"Places '{first.Name}' and '{place.Name ?? element.Name}' share the interface ID {i.ID}; only the first follows a value.");
+                else owners[i.ID] = (place.Id, place.Name ?? element.Name, element);
         }
         if (owners.Count == 0) return new(bindings, problems);
 
@@ -55,16 +57,28 @@ public static class MarkingBindings
             if (a == null || b == null) continue;
             foreach (var (mine, other) in new[] { (a, b), (b, a) })
             {
-                if (string.IsNullOrEmpty(mine.ID) || !owners.ContainsKey(mine.ID) || linked.ContainsKey(mine.ID)) continue;
+                if (string.IsNullOrEmpty(mine.ID) || !owners.ContainsKey(mine.ID)) continue;
                 if (!SignalBindings.IsSignal(other) || other.CAEXParent is not InternalElementType value) continue;
                 if (value.Attribute["Value"] == null || nets.Contains(value.Node) || value.Node.Ancestors().Any(nets.Contains)) continue;
+                if (linked.TryGetValue(mine.ID, out var already))
+                {
+                    if (already.Node != value.Node) problems.Add($"Place '{owners[mine.ID].Name}': its {InterfaceName} interface is linked to more than one value ('{already.Name}', '{value.Name}'); it follows the first.");
+                    continue;
+                }
                 linked[mine.ID] = value;
             }
         }
+        var bound = new HashSet<string>();
         foreach (var (interfaceId, owner) in owners)
         {
-            if (linked.TryGetValue(interfaceId, out var value)) bindings.Add(new MarkingBinding(owner.Id, owner.Name, owner.Element, value));
-            else problems.Add($"Place '{owner.Name}': its {InterfaceName} interface is linked to no value; it keeps its initial marking.");
+            if (linked.TryGetValue(interfaceId, out var value))
+            {
+                // One value per place: a second interface of the same place would make it jump between two numbers.
+                if (bound.Add(owner.Id)) bindings.Add(new MarkingBinding(owner.Id, owner.Name, owner.Element, value));
+                else problems.Add($"Place '{owner.Name}' has more than one {InterfaceName} interface linked to a value; it follows the first.");
+            }
+            else if (!owners.Any(o => o.Value.Id == owner.Id && o.Key != interfaceId && linked.ContainsKey(o.Key)))
+                problems.Add($"Place '{owner.Name}': its {InterfaceName} interface is linked to no value; it keeps its initial marking.");
         }
         return new(bindings, problems);
     }

@@ -19,6 +19,19 @@ public partial class PetriNetPlugin
 
     private void ExecuteFollowMarking()
     {
+        try
+        {
+            FollowMarkingNow();
+        }
+        catch (Exception ex)
+        {
+            PluginLog.Error("Follow Marking failed", ex);
+            SetStatus("Follow Marking failed: " + ex.Message);
+        }
+    }
+
+    private void FollowMarkingNow()
+    {
         if (_following)
         {
             StopFollowing("Stopped following the plant.", endRun: true);

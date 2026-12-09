@@ -160,7 +160,7 @@ public partial class PetriNetPlugin
     {
         try
         {
-            if (!_following || _follower == null) return;
+            if (!_following || _follower == null || _marker != null) return;
             _follower.Took(followed);
             if (followed.Refused > 0 && !followed.NotRunning) PluginLog.Warn($"Deviation: {followed.Transition} ({followed.Signal}) {followed.Reason}.");
             SetStatus(_follower.Status);
@@ -204,7 +204,8 @@ public partial class PetriNetPlugin
 
     private void SavePlantEventsButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_follower == null) return;
+        var csv = _marker != null ? _marker.Csv() : _follower?.Csv();
+        if (csv == null) return;
         var dialog = new SaveFileDialog
         {
             Filter = "CSV (*.csv)|*.csv|All files (*.*)|*.*",
@@ -214,7 +215,7 @@ public partial class PetriNetPlugin
         if (dialog.ShowDialog() != true) return;
         try
         {
-            File.WriteAllText(dialog.FileName, _follower.Csv(), new System.Text.UTF8Encoding(true));
+            File.WriteAllText(dialog.FileName, csv, new System.Text.UTF8Encoding(true));
             SetStatus("Events saved: " + Path.GetFileName(dialog.FileName));
         }
         catch (Exception ex)

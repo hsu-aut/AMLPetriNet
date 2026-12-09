@@ -531,7 +531,14 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
     private void OnTransitionsFired(string[] ids)
     {
         // While following the plant the list and its status line say what fired; naming it here would read the whole net per step.
-        if (ids.Length == 0 || _following) return;
+        if (ids.Length == 0) return;
+        if (_marker != null && _following)
+        {
+            // A step fired by hand on the canvas is no truth: the plant's marking is put back.
+            if (_marker.Current() is { Count: > 0 } held) _bridge?.SendMarking(held, _marker.Session);
+            return;
+        }
+        if (_following) return;
 
         var net = CurrentNet();
         string Name(string id) =>
