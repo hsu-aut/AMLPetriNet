@@ -167,6 +167,7 @@
                         </StackPanel>
                     </Button>
                     <TextBlock x:Name="StatusLabel"
+                               AutomationProperties.AutomationId="StatusLabel"
                                Text=""
                                VerticalAlignment="Center"
                                Foreground="#666"
@@ -259,7 +260,7 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="6,2">
-                        <TextBlock x:Name="PlantSummary" Text="" VerticalAlignment="Center" FontSize="11"/>
+                        <TextBlock x:Name="PlantSummary" AutomationProperties.AutomationId="PlantSummary" Text="" VerticalAlignment="Center" FontSize="11"/>
                         <Button x:Name="SavePlantEventsButton"
                                 Content="Save events..."
                                 Padding="6,1"
