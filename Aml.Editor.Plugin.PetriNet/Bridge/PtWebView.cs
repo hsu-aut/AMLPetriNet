@@ -90,6 +90,9 @@ public sealed class PtWebView : IDisposable
     /// <summary>What the run made of a signal of the plant (answer to <see cref="SendPlantEvent"/>).</summary>
     public event Action<PlantFollowed>? Followed;
 
+    /// <summary>The page set the marking of places (answer to <see cref="SendMarking"/>): the session, and the ids it did not know.</summary>
+    public event Action<int, IReadOnlyList<string>>? MarkingSet;
+
     public PtWebView(WebView2 view) => _view = view;
 
     public bool IsReady => _ready;
@@ -335,6 +338,14 @@ public sealed class PtWebView : IDisposable
         return true;
     }
 
+    /// <summary>The tokens of places, while following the marking. Not buffered: a marking is of its moment.</summary>
+    public bool SendMarking(IReadOnlyList<Follow.PlaceMarking> places, int session = 0)
+    {
+        if (!IsReady || _disposed || _view.CoreWebView2 == null) return false;
+        Post(SetMarkingMessage.Create(places, session));
+        return true;
+    }
+
     /// <summary>Starts the run anew at the initial marking, also when one is going. Answered by one "simulation". Not buffered.</summary>
     public bool RestartSimulation()
     {
@@ -459,6 +470,10 @@ public sealed class PtWebView : IDisposable
                     Settled = message.Settled ?? Array.Empty<SettledStep>(),
                     SettledCapped = message.SettledCapped == true,
                 });
+                break;
+
+            case JsMessageType.MarkingSet:
+                MarkingSet?.Invoke(message.Session ?? 0, message.Ids ?? Array.Empty<string>());
                 break;
 
             default:

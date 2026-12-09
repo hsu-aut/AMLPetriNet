@@ -37,6 +37,12 @@
  *                                  else could take their tokens); the run fires it as often as the net
  *                                  allows, a refusal marks it red for a moment.
  *                                  Always answered by one 'followed'
+ *   { type: 'setMarking', places: [{ id, count }], session? }
+ *                                  following the marking: the tokens of places (PNML
+ *                                  ids) as the plant publishes them, set in the run as
+ *                                  they are, nothing is replayed. Always answered by
+ *                                  one 'markingSet' { session, count: places set,
+ *                                  ids: those the net does not have }
  *
  * Page -> host:
  *   { type: 'ready', url }
@@ -78,7 +84,7 @@
 
 import { examples } from 'petrinetjs/examples.js';
 import { analysedOf, hostFindingsOf, selectionOf } from './hostMessages.js';
-import { DEVIATION_CLASS, DEVIATION_MS, followSignal, mergeSettled, settleSilent } from './follow.js';
+import { DEVIATION_CLASS, DEVIATION_MS, applyMarking, followSignal, mergeSettled, settleSilent } from './follow.js';
 import { exportSvg } from './svg.js';
 
 const CHANGE_DEBOUNCE_MS = 300;
@@ -319,6 +325,16 @@ export function connectBridge(modeler) {
     post({ type: 'followed', transition, signal, session, ...result });
   };
 
+  /** The marking the plant publishes, set in the run; answered once. */
+  const setMarking = (msg) => {
+    const session = Number.isInteger(msg.session) ? msg.session : 0;
+    const places = Array.isArray(msg.places) ? msg.places : [];
+    const result = simulating
+      ? applyMarking(modeler.get('simulation'), elementRegistry, places)
+      : { applied: 0, unknown: [] };
+    post({ type: 'markingSet', session, count: result.applied, ids: result.unknown });
+  };
+
   const analyse = async (withSummary = false) => {
     const findings = modeler.get('findings');
     // The list is open before the answer is there, so that it can say it is working. The
@@ -366,6 +382,9 @@ export function connectBridge(modeler) {
       } else if (msg.type === 'plantEvent') {
         await importQueue;
         plantEvent(msg);
+      } else if (msg.type === 'setMarking') {
+        await importQueue;
+        setMarking(msg);
       } else if (msg.type === 'show') {
         await importQueue;
         // The panels the canvas has, opened as its own buttons do. A name the page does not know is ignored.

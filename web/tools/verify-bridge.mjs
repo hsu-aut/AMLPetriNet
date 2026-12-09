@@ -582,6 +582,14 @@ await page.evaluate(() => window.__hostSend({ type: 'simulate', active: true, re
 await waitFor('simulation');
 check(await page.evaluate(() => window.ptn.get('simulation').steps.length) === 0, 'a restart starts the run anew at the initial marking');
 check((await messagesOfType('simulation')).length === 1, 'a restart is answered once');
+// Following the marking: the tokens the plant publishes are set in the run as they are.
+await clearMessages();
+await page.evaluate(() => window.__hostSend({ type: 'setMarking', session: 5, places: [{ id: 'p_waiting', count: 4 }, { id: 'nowhere', count: 1 }, { id: 't_inspect', count: 1 }] }));
+await waitFor('markingSet');
+const markingSet = (await messagesOfType('markingSet'))[0];
+check(markingSet.session === 5 && markingSet.count === 1 && markingSet.ids.join() === 'nowhere,t_inspect', `setMarking sets the places it knows and names the others (${JSON.stringify(markingSet)})`);
+check(await page.evaluate(() => window.ptn.get('simulation').markingOf('p_waiting')) === 4, 'the place holds the number the plant published');
+check((await messagesOfType('changed')).length === 0, 'following the marking writes nothing');
 await page.evaluate(() => window.__hostSend({ type: 'simulate', active: false }));
 await waitFor('simulation');
 

@@ -15,6 +15,9 @@ for CI. An analysis, a run and the state space still never write by themselves.
   then says the result is out of date, and an Update that changes the net removes
   it. The result is an instance attribute, so the ISO_PT library and every
   document that uses it stay as they were.
+- **Follow Marking** in the Net menu shows the marking a plant publishes: a place with a `FollowMarking`
+  interface linked to a value takes the value as its tokens. Nothing is replayed, so sampling gaps and fused
+  places across nets do not matter. See [follow-plant.md](follow-plant.md#follow-marking).
 - **New Net from Example** adds one of twelve classic nets as a new instance
   hierarchy: mutual exclusion, producer and consumer (with and without a limit),
   dining philosophers (with a deadlock and without), readers and writers, traffic

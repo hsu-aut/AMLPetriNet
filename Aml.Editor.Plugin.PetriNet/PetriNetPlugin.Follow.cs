@@ -46,6 +46,7 @@ public partial class PetriNetPlugin
     private void WireFollowing()
     {
         FollowPlantItem.Command = new RelayCommand<object>(_ => ExecuteFollowPlant(), _ => MenuItems().CanSimulate);
+        FollowMarkingItem.Command = new RelayCommand<object>(_ => ExecuteFollowMarking(), _ => MenuItems().CanSimulate);
         BindSignalItem.Command = new RelayCommand<object>(_ => ExecuteBindSignal(), _ => _selectedTransition != null);
         UnbindSignalItem.Command = new RelayCommand<object>(_ => ExecuteUnbindSignal(), _ => _selectedTransition != null && _selectedHasOwnBinding);
         PlantGrid.ItemsSource = _plantRows;
@@ -101,6 +102,7 @@ public partial class PetriNetPlugin
         }
 
         _follower = follower;
+        _marker = null;
         _following = true;
         _followWatch = new ValueWatch(_document, OnFollowValues, a => Dispatcher.BeginInvoke(DispatcherPriority.Background, a));
         SetPlantPanel(true);
@@ -122,6 +124,12 @@ public partial class PetriNetPlugin
         if (endRun && _simulating && _bridge?.SetSimulation(false) == true) _silentStops++;
         if (endRun) SetSimulating(false);
         UpdateFollowing();
+        if (_marker != null)
+        {
+            PluginLog.Info($"Stopped following the marking: {_marker.Changes} change(s).");
+            if (status != null) SetStatus(status.Replace("the plant", "the marking") + " " + _marker.Status.Replace("Following the marking: ", "It took "));
+            return;
+        }
         if (_follower != null) PluginLog.Info($"Stopped following the plant: {_follower.Steps} step(s), {_follower.Deviations} deviation(s).");
         if (status != null) SetStatus(status + (_follower != null ? " " + _follower.Status.Replace("Following the plant: ", "It took ") : ""));
     }
@@ -131,6 +139,12 @@ public partial class PetriNetPlugin
         // On the editor's dispatcher: nothing may escape into the editor.
         try
         {
+            if (_following && _marker != null && _bridge != null)
+            {
+                var places = _marker.Take(changes);
+                if (places.Count > 0 && !_bridge.SendMarking(places, _marker.Session)) PluginLog.Warn("A marking could not be sent: the modeler is not ready.");
+                return;
+            }
             if (!_following || _follower == null || _bridge == null) return;
             foreach (var signal in _follower.Take(changes))
                 if (!_bridge.SendPlantEvent(signal.Transition, signal.Count, signal.Signal, _follower.Session, _follower.Silent, ForceStepsItem.IsChecked))
@@ -162,7 +176,7 @@ public partial class PetriNetPlugin
     {
         _plantRows.Add(row);
         while (_plantRows.Count > PlantFollower.MaxRows) _plantRows.RemoveAt(0);
-        if (_follower != null) PlantSummary.Text = _follower.Status;
+        if (FollowStatus is { } status) PlantSummary.Text = status;
         // Only while the list is shown: on a hidden tab, ScrollIntoView asks the editor's dock to bring the plugin
         // to the front, so every plant step took the view away from the plugin the user was looking at.
         if (PlantGrid.IsVisible) PlantGrid.ScrollIntoView(row);
@@ -171,8 +185,10 @@ public partial class PetriNetPlugin
     private void UpdateFollowing()
     {
         FollowPlantItem.Header = _following ? "Stop Following" : "Follow Plant";
-        FollowPlantItem.IsChecked = _following;
-        if (_follower != null) PlantSummary.Text = _following ? _follower.Status : _follower.Status.Replace("Following the plant", "Followed the plant");
+        FollowPlantItem.IsChecked = _following && _marker == null;
+        FollowMarkingItem.Header = _following ? "Stop Following" : "Follow Marking";
+        FollowMarkingItem.IsChecked = _following && _marker != null;
+        if (FollowStatus is { } status) PlantSummary.Text = _following ? status : status.Replace("Following the", "Followed the");
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
 

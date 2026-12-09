@@ -103,6 +103,7 @@ public static class JsMessageType
     public const string Analysed = "analysed";
     public const string Examples = "examples";
     public const string Followed = "followed";
+    public const string MarkingSet = "markingSet";
 
     // host -> modeler
     public const string ImportPnml = "importPNML";
@@ -116,6 +117,7 @@ public static class JsMessageType
     public const string Analyse = "analyse";
     public const string Show = "show";
     public const string PlantEvent = "plantEvent";
+    public const string SetMarking = "setMarking";
 }
 
 /// <summary>
@@ -126,6 +128,16 @@ public static class PlantEventMessage
 {
     public static object Create(string transition, int count, string signal, int session = 0, IReadOnlyList<string>? silent = null, bool force = false) =>
         new { type = JsMessageType.PlantEvent, transition, count, signal, session, silent = silent ?? Array.Empty<string>(), force };
+}
+
+/// <summary>
+/// Following the marking: the tokens of places, as the plant publishes them. The page sets them in the
+/// run (places it does not know are named in the answer, "markingSet", whose <c>ids</c> they are).
+/// </summary>
+public static class SetMarkingMessage
+{
+    public static object Create(IEnumerable<Follow.PlaceMarking> places, int session = 0) =>
+        new { type = JsMessageType.SetMarking, session, places = places.Select(p => new { id = p.Place, count = p.Count }).ToArray() };
 }
 
 /// <summary>What the run made of a signal: fired how often, refused how often, and why (input places that lacked tokens).</summary>

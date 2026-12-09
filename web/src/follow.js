@@ -61,6 +61,30 @@ export function forceFire(simulation, transition) {
   return simulation.setMarking(marking) ? missing : 0;
 }
 
+/**
+ * Following the marking: sets the tokens of places as the plant publishes them. A place the net does not
+ * have (or a count that is no whole number, 0 or more) is skipped and named in `unknown`. The step history of
+ * the run is cleared by it, as by any change of the marking from outside.
+ */
+export function applyMarking(simulation, elementRegistry, places) {
+  const marking = simulation.marking;
+  const unknown = [];
+  if (!marking) return { applied: 0, unknown: (places ?? []).map((p) => p?.id).filter((id) => typeof id === 'string') };
+  const next = new Map(marking);
+  let applied = 0;
+  for (const place of places ?? []) {
+    const element = typeof place?.id === 'string' ? elementRegistry.get(place.id) : null;
+    if (!element || element.type !== 'ptn:Place' || !Number.isInteger(place.count) || place.count < 0) {
+      if (typeof place?.id === 'string') unknown.push(place.id);
+      continue;
+    }
+    next.set(place.id, place.count);
+    applied++;
+  }
+  if (applied > 0) simulation.setMarking(next);
+  return { applied, unknown };
+}
+
 /** Which input places hold fewer tokens than their arc asks: "Checking has 0 of 1". */
 function whyNot(simulation, transition) {
   const short = (transition.incoming ?? [])

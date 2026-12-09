@@ -36,7 +36,7 @@ public static class SignalBindings
     /// <summary>The name of the interfaces Bind writes, and the only ones Bind and Unbind remove.</summary>
     public const string InterfaceName = "FollowSignal";
 
-    private static bool IsSignal(ExternalInterfaceType i) =>
+    internal static bool IsSignal(ExternalInterfaceType i) =>
         (i.RefBaseClassPath ?? "").Split('/').LastOrDefault()?.Trim('[', ']') == "SignalInterface";
 
     /// <summary>The transitions of <paramref name="netIE"/> that follow a value, and what kept others from it.</summary>
@@ -166,14 +166,14 @@ public static class SignalBindings
         return linked;
     }
 
-    private static IEnumerable<InternalLinkType> AllLinks(CAEXDocument doc) =>
+    internal static IEnumerable<InternalLinkType> AllLinks(CAEXDocument doc) =>
         doc.CAEXFile.InstanceHierarchy.SelectMany(ih => ih.Descendants<InternalElementType>()).SelectMany(e => e.InternalLink);
 
     private static bool Names(CAEXDocument doc, InternalLinkType link, string? interfaceId) =>
         interfaceId != null && (Partner(doc, link.RefPartnerSideA)?.ID == interfaceId || Partner(doc, link.RefPartnerSideB)?.ID == interfaceId);
 
     /// <summary>The interface a link side names: by its ID (CAEX 3.0), or as "ElementID:InterfaceName" (CAEX 2.15).</summary>
-    private static ExternalInterfaceType? Partner(CAEXDocument doc, string? side)
+    internal static ExternalInterfaceType? Partner(CAEXDocument doc, string? side)
     {
         if (string.IsNullOrEmpty(side)) return null;
         if (doc.FindByID(side, true, null) is ExternalInterfaceType byId) return byId;

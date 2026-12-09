@@ -99,6 +99,9 @@
                                           Header="Force Deviating Steps"
                                           IsCheckable="True"
                                           ToolTip="While following: a step the net does not allow is fired all the same. The tokens it lacked are counted as missing and the net goes on where the plant went, so one skipped step does not refuse all that depend on it."/>
+                                <MenuItem x:Name="FollowMarkingItem"
+                                          Header="Follow Marking"
+                                          ToolTip="Show the marking the plant publishes: each place that carries a FollowMarking interface linked to a value of the document takes that value as its number of tokens. Nothing is replayed, so a step the document never saw cannot make the net drift. The document is not changed."/>
                                 <MenuItem x:Name="BindSignalItem"
                                           Header="Bind Signal..."
                                           ToolTip="Let the transition selected on the canvas follow a value of the document: a SignalInterface on each and an InternalLink between them. One step of the editor's undo."/>

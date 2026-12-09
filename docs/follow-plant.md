@@ -33,6 +33,32 @@ tell how far the plant went from the net. A forced run no longer shows what the 
 so a forced step clears the run's history: the steps before it can no longer be stepped back
 either. Stop Following and start again to begin at the initial marking.
 
+## Follow Marking
+
+Follow Plant replays steps: a signal fires a transition. Where the plant publishes its own marking (a soft PLC
+that executes the same net and writes the tokens of each place as OPC UA values), the replay can drift, since a
+value is sampled about once a second and fused places (the same place in several nets) do not take part in it.
+**Follow Marking** takes the published marking as the truth: the place shows exactly the number its value holds.
+
+A place follows a value by a link, as a transition follows a signal:
+
+- the place carries an ExternalInterface named exactly `FollowMarking`, of the class `SignalInterface`;
+- an InternalLink (anywhere in the document) joins it to a `SignalInterface` of an element outside the nets that has
+  a `Value` attribute (`xs:unsignedInt`): the number of tokens now.
+
+Each place has its own link. Places of different nets that are one place (a fusion) each link to the same element;
+the plugin does not merge anything by a `Fusion` attribute. A place without a link keeps its marking and the list
+says so. Other places of the net keep the initial marking until their value says otherwise.
+
+Start it in the Net menu. The run starts at the initial marking and takes over the value of each bound place at
+once; later changes of a value set that place. A value that is no whole number, 0 or more, is listed and the place
+keeps its last marking. Following ends as it does for Follow Plant (see below), and the document is not changed.
+Transitions are not fired by following the marking: the canvas shows the plant's tokens, and which transitions
+are enabled follows from them.
+
+Protocol: `setMarking {places: [{id, count}], session}` (host to page, the PNML ids of the places); the page
+answers `markingSet {session, count, ids}` with the number of places set and the ids it does not know as places.
+
 ## Try it without a plant
 
 [`examples/follow-plant/drilling-station.aml`](../examples/follow-plant/drilling-station.aml)

@@ -242,6 +242,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         _bridge.ElementSelected += OnElementSelected;
         _bridge.TransitionsFired += OnTransitionsFired;
         _bridge.Followed += OnFollowed;
+        _bridge.MarkingSet += OnMarkingSet;
         _bridge.Ready += OnModelerReady;
     }
 
@@ -453,7 +454,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         {
             // The run is the plant's now: its end ends following, and while it goes the status line counts the plant's steps.
             if (!active) StopFollowing(NetMenuState.SimulationStatus(wasRunning, active, problem), endRun: false);
-            else if (_follower != null) SetStatus(_follower.Status);
+            else if (FollowStatus is { } status) SetStatus(status);
             return;
         }
         SetStatus(NetMenuState.SimulationStatus(wasRunning, active, problem));

@@ -207,6 +207,14 @@ public class BridgeMessageTests
     }
 
     [Fact]
+    public void TheMarkingOfThePlantIsSentAsThePageReadsIt()
+    {
+        var json = JsonSerializer.Serialize(SetMarkingMessage.Create([new Follow.PlaceMarking("p_ready", 2), new Follow.PlaceMarking("p_run", 0)], 4));
+
+        Assert.Equal("""{"type":"setMarking","session":4,"places":[{"id":"p_ready","count":2},{"id":"p_run","count":0}]}""", json);
+    }
+
+    [Fact]
     public void WhatTheRunMadeOfASignalIsUnderstood()
     {
         var message = Read("""{"type":"followed","transition":"t_approve","signal":"ResultOK","fired":0,"refused":1,"reason":"Result OK has 0 of 1"}""");

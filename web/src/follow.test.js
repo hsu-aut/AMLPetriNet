@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { forceFire, followSignal, mergeSettled, settleSilent } from './follow.js';
+import { applyMarking, forceFire, followSignal, mergeSettled, settleSilent } from './follow.js';
 
 // A stand-in for the modeler's simulation: Waiting --a1--> Inspect --a2--> Checking.
 function net(tokens) {
@@ -165,4 +165,27 @@ test('an arc weight is read as the net reads it', () => {
   simulation.setMarking = (m) => { for (const [k, v] of m) marking.set(k, v); return true; };
 
   assert.equal(forceFire(simulation, registry.get('inspect')), 2);
+});
+
+test('the marking of the plant is set as it is, nothing is replayed', () => {
+  const places = new Map([['p1', { id: 'p1', type: 'ptn:Place' }], ['p2', { id: 'p2', type: 'ptn:Place' }], ['t', { id: 't', type: 'ptn:Transition' }]]);
+  const marking = new Map([['p1', 1], ['p2', 0]]);
+  const simulation = { marking, setMarking(m) { for (const [k, v] of m) marking.set(k, v); return true; } };
+  const registry = { get: (id) => places.get(id) };
+
+  const result = applyMarking(simulation, registry, [{ id: 'p1', count: 0 }, { id: 'p2', count: 3 }, { id: 't', count: 1 }, { id: 'gone', count: 1 }, { id: 'p1x', count: -1 }]);
+
+  assert.deepEqual([...marking], [['p1', 0], ['p2', 3]]);
+  assert.deepEqual(result, { applied: 2, unknown: ['t', 'gone', 'p1x'] });
+});
+
+test('a count that is no whole number is not set', () => {
+  const places = new Map([['p1', { id: 'p1', type: 'ptn:Place' }]]);
+  const marking = new Map([['p1', 2]]);
+  const simulation = { marking, setMarking(m) { for (const [k, v] of m) marking.set(k, v); return true; } };
+
+  const result = applyMarking(simulation, { get: (id) => places.get(id) }, [{ id: 'p1', count: 1.5 }]);
+
+  assert.equal(marking.get('p1'), 2);
+  assert.deepEqual(result, { applied: 0, unknown: ['p1'] });
 });
