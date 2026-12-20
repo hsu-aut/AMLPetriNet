@@ -107,3 +107,46 @@ jobs:
           files: nupkg/*.nupkg
           generate_release_notes: true
           fail_on_unmatched_files: true
+
+  nuget:
+    # Publishes to nuget.org, where the AutomationML Editor finds the plugin under
+    # PublicSource by its tag AMLEditorPlugin.Net. Trusted publishing: GitHub proves
+    # the workflow's identity (OIDC) and nuget.org hands out a short-lived key, so no
+    # API key is stored in the repository. A version on nuget.org cannot be replaced,
+    # so the environment can require an approval before this job runs.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: windows
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    environment: nuget.org
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Aml.Editor.Plugin.PetriNet-nupkg
+          path: nupkg
+
+      - name: Check that the tag matches the package version
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          test -f "nupkg/Aml.Editor.Plugin.PetriNet.${version}.nupkg" || { ls nupkg; echo "no package for version ${version}"; exit 1; }
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Log in to nuget.org
+        id: login
+        uses: NuGet/login@v1
+        with:
+          # nuget.org account (profile name, not e-mail) that owns the trusted publishing policy.
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Push the package
+        run: >
+          dotnet nuget push "nupkg/*.nupkg"
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate
