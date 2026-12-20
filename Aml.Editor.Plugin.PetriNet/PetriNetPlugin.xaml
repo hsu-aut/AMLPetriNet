@@ -182,6 +182,10 @@
                 </ToolBar>
 
                 <Grid Grid.Row="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
                     <wv2:WebView2 x:Name="Modeler"/>
                     <Border x:Name="NoDocumentPlaceholder" Background="#F8F8F8" Visibility="Visible">
                         <TextBlock HorizontalAlignment="Center"
@@ -192,6 +196,10 @@
                                    TextWrapping="Wrap"
                                    MaxWidth="520"
                                    Text="Open an AML document. Use New Net or Import PNML in the Net menu above to add a Petri net, or open a document that already contains a PT_Net instance hierarchy."/>
+                    </Border>
+                    <!-- Condition and Actions of the element selected on the canvas, as the document holds them. -->
+                    <Border x:Name="NotesBar" Grid.Row="1" Visibility="Collapsed" Background="#FFF8E1" BorderBrush="#E0C060" BorderThickness="0,1,0,0" Padding="6,3">
+                        <TextBlock x:Name="NotesText" AutomationProperties.AutomationId="ElementNotes" FontSize="11" TextWrapping="Wrap" IsHitTestVisible="True"/>
                     </Border>
                 </Grid>
 

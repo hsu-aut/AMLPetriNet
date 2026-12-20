@@ -491,6 +491,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
     {
         _canvasSelection = id;
         RefreshSelectedTransition();
+        RefreshNotes();
         if (!_settings.FollowSelection || string.IsNullOrEmpty(id)) return;
 
         try
@@ -706,6 +707,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         StopFollowing(null, endRun: false);
         _canvasSelection = null;
         _selectedTransition = null;
+        HideNotes();
         StopRunSilently();
         ClearFindings();
         UpdatePendingLabel();
@@ -740,6 +742,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         StopFollowing(null, endRun: false);
         _canvasSelection = null;
         _selectedTransition = null;
+        HideNotes();
         _document = document;
         _pendingPnml = null;
         _selectedNetIndex = 0;
@@ -933,6 +936,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
         StopFollowing("Another net is shown; stopped following the plant.", endRun: true);
         _canvasSelection = null;
         _selectedTransition = null;
+        HideNotes();
 
         var current = CurrentHierarchy();
         if (current != null && Denotes(choice, current) && choice.NetIndex == _selectedNetIndex) return;
