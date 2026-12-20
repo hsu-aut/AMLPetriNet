@@ -563,6 +563,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
             {
                 _pendingPnml = null;
                 UpdatePendingLabel();
+                RefreshNotes();
             }
 
             // The same content also arrives when edits are undone back to the
@@ -1021,6 +1022,7 @@ public partial class PetriNetPlugin : PluginViewBase, ISupportsThemes, INotifyAM
             _pendingPnml = null;
             _echoBaseline = null;
             UpdatePendingLabel();
+            RefreshNotes();
             RefreshNetChoices();
             Revalidate(net, Array.Empty<string>(), open: true);
 

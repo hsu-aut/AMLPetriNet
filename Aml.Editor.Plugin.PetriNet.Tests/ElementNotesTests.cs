@@ -76,4 +76,17 @@ public class ElementNotesTests
 
         Assert.Empty(ElementNotes.Of(net, "no-such-element"));
     }
+
+    [Fact]
+    public void The_strip_text_names_the_element_as_the_canvas_does_and_is_empty_without_notes()
+    {
+        var (net, t, p) = QualityGate();
+        var transition = CaexToPtNet.FindElement(net, t)!;
+        Set(transition, "Condition", "x");
+        var shown = CaexToPtNet.Read((InstanceHierarchyType)net.CAEXParent)[0].FindNode(t)!.Name ?? transition.Name;
+
+        Assert.Equal($"{shown}:  Condition = x", ElementNotes.Describe(net, t));
+        Assert.Null(ElementNotes.Describe(net, p));
+        Assert.Null(ElementNotes.Describe(net, "no-such-element"));
+    }
 }

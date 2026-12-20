@@ -15,15 +15,12 @@ public partial class PetriNetPlugin
     {
         try
         {
-            if (_document == null || _pendingPnml != null || string.IsNullOrEmpty(_canvasSelection) || CurrentNetElement() is not { } netIE
-                || CaexToPtNet.FindElement(netIE, _canvasSelection) is not { } element)
-            {
-                HideNotes();
-                return;
-            }
-            var notes = ElementNotes.Of(element);
-            if (notes.Count == 0) { HideNotes(); return; }
-            NotesText.Text = ElementNotes.Line(element.Name ?? _canvasSelection, notes);
+            // Also with unsaved edits: an element is found by its id, and one drawn since is not in the document yet.
+            var line = _document != null && !string.IsNullOrEmpty(_canvasSelection) && CurrentNetElement() is { } netIE
+                ? ElementNotes.Describe(netIE, _canvasSelection)
+                : null;
+            if (line == null) { HideNotes(); return; }
+            NotesText.Text = line;
             NotesBar.Visibility = Visibility.Visible;
         }
         catch (Exception ex)

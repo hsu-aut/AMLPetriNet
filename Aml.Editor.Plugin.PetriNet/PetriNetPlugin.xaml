@@ -199,7 +199,9 @@
                     </Border>
                     <!-- Condition and Actions of the element selected on the canvas, as the document holds them. -->
                     <Border x:Name="NotesBar" Grid.Row="1" Visibility="Collapsed" Background="#FFF8E1" BorderBrush="#E0C060" BorderThickness="0,1,0,0" Padding="6,3">
-                        <TextBlock x:Name="NotesText" AutomationProperties.AutomationId="ElementNotes" FontSize="11" TextWrapping="Wrap" IsHitTestVisible="True"/>
+                        <ScrollViewer MaxHeight="64" VerticalScrollBarVisibility="Auto">
+                            <TextBlock x:Name="NotesText" AutomationProperties.AutomationId="ElementNotes" FontSize="11" TextWrapping="Wrap"/>
+                        </ScrollViewer>
                     </Border>
                 </Grid>
 

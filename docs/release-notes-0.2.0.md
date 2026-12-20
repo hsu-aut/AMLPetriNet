@@ -18,7 +18,7 @@ for CI. An analysis, a run and the state space still never write by themselves.
 - **Follow Marking** in the Net menu shows the marking a plant publishes: a place with a `FollowMarking`
   interface linked to a value takes the value as its tokens. Nothing is replayed, so sampling gaps and fused
   places across nets do not matter. See [follow-plant.md](follow-plant.md#follow-marking).
-- **Condition and Actions** of the selected element show in a strip under the canvas: the attribute `Condition` of a transition and `Actions` of a place, as the document holds them
+- **Condition and Actions** of the selected element show in a strip under the canvas: the attribute `Condition` of a transition and `Actions` of a place, as the document holds them when the element is selected (it is read anew by a new click, not when the document changes)
   (a soft PLC reads them as plain text). The plugin does not interpret them. An Update leaves them as they are, also after an edit, a rename and a move.
 - **New Net from Example** adds one of twelve classic nets as a new instance
   hierarchy: mutual exclusion, producer and consumer (with and without a limit),

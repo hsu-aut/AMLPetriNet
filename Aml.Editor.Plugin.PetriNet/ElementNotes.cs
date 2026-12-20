@@ -31,6 +31,25 @@ public static class ElementNotes
     public static IReadOnlyList<ElementNote> Of(InternalElementType net, string pnmlId) =>
         CaexToPtNet.FindElement(net, pnmlId) is { } element ? Of(element) : Array.Empty<ElementNote>();
 
+    /// <summary>
+    /// The text of the strip for the element with that PNML id, or null where there is nothing to show (no such
+    /// element, or neither attribute). The element is named as the canvas names it, which is not always the CAEX name.
+    /// </summary>
+    public static string? Describe(InternalElementType net, string pnmlId)
+    {
+        if (CaexToPtNet.FindElement(net, pnmlId) is not { } element) return null;
+        var notes = Of(element);
+        if (notes.Count == 0) return null;
+        string? shown = null;
+        if (net.CAEXParent is InstanceHierarchyType ih)
+        {
+            var index = CaexToPtNet.NetElements(ih).FindIndex(n => n.Node == net.Node);
+            var nets = CaexToPtNet.Read(ih);
+            if (index >= 0 && index < nets.Count) shown = nets[index].FindNode(pnmlId)?.Name;
+        }
+        return Line(shown ?? element.Name ?? pnmlId, notes);
+    }
+
     /// <summary>The line the strip shows: "T1: Condition = ... | Actions = ...". Line breaks inside a value become spaces.</summary>
     public static string Line(string elementName, IReadOnlyList<ElementNote> notes) =>
         elementName + ":  " + string.Join("   |   ", notes.Select(n => $"{n.Name} = {n.Value.Replace("\r", " ").Replace("\n", " ")}"));
