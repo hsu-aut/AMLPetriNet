@@ -86,4 +86,4 @@ tried in a running editor before this release: the undo step and the interplay
 with Ctrl+Z on the canvas are the first things to check. Follow Plant was tried in editor
 6.4.3.8 with the drilling station example (bindings, a switch, a counter, a refused step);
 a plant step does not fire a transition the plant does not report, and a refused step is not
-forced, so later steps that depend on it are refused too.
+forced, so later steps that depend on it are refused too. Silent steps and Force Deviating Steps were tried in the same editor with the quality gate net against the AMLOpcUa practice plant: a transition without a binding fired by itself once its place held enough tokens (listed as "fired without a signal"), and with Force Deviating Steps checked refused steps were forced and the status line summed the missing tokens.
