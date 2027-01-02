@@ -68,6 +68,14 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # The grammar comes from www.pnml.org and the validator from Maven Central.
+      # Both are downloaded once and then kept, so that an outage of either site
+      # stops only a run that has nothing cached yet.
+      - uses: actions/cache@v4
+        with:
+          path: web/.cache/pnml
+          key: pnml-grammar-${{ hashFiles('web/tools/validate-pnml.mjs') }}
+
       # bash, because PowerShell passes the * through unexpanded.
       - name: Check the PNML against the ISO/IEC 15909-2 grammar
         timeout-minutes: 5
